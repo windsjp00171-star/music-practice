@@ -6,7 +6,12 @@
 <title>掉落練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -149,6 +154,8 @@
 <script src="shared/audio.js"></script>
 <script src="shared/clock.js"></script>
 <script src="shared/timing.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/wake.js"></script>
 <script>
 (function(){
   "use strict";
@@ -157,6 +164,10 @@
     document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/pitch.js、shared/audio.js、shared/clock.js、shared/timing.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
+
+  /* 記設定與防止螢幕睡著都是加分項，載入失敗就退成無動作，頁面照常用 */
+  MP.prefs = MP.prefs || { load:function(n,d){ return d; }, save:function(){} };
+  MP.wake  = MP.wake  || { on:function(){}, off:function(){} };
   var $=function(id){ return document.getElementById(id); };
   var LO=48, HI=71;                       // C3 → B4
   var NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -297,7 +308,23 @@
     }).catch(function(){});
   }
 
-  var S={ ex:"blackkeys", bpm:50, lead:4, demo:"on", mic:"off", running:false };
+  /* ---------- 上次的設定 ----------
+     練哪一個、速度、看前面幾拍、示範音——每次進來重設一次是最日常的摩擦。
+     刻意不記麥克風開關：記住「開」的話一進頁面就跳權限視窗。 */
+  var P=MP.prefs.load("falling-piano", { ex:"blackkeys", bpm:50, lead:4, demo:"on" });
+  /* 存的若是「我的曲目」，那份清單是非同步載入的，這時還查不到。
+     先用內建的第一個練習頂著，等 loadMine 回來再換過去。 */
+  var wantEx = EX[P.ex] ? null : P.ex;
+  var S={
+    ex: EX[P.ex] ? P.ex : "blackkeys",
+    bpm: (typeof P.bpm==="number" && P.bpm>=30 && P.bpm<=120) ? P.bpm : 50,
+    lead: (P.lead===8 ? 8 : 4),
+    demo: (P.demo==="off" ? "off" : "on"),
+    mic:"off", running:false
+  };
+  function remember(){
+    MP.prefs.save("falling-piano", { ex:S.ex, bpm:S.bpm, lead:S.lead, demo:S.demo });
+  }
   function X(){ return EX[S.ex] || MINE[S.ex]; }
 
   /* ---------- 音訊 ---------- */
@@ -519,6 +546,7 @@
   }
   function start(){
     A(); S.running=true;
+    MP.wake.on();                     // 手在琴上、沒人碰螢幕，別讓它暗掉
     $("run").textContent="停止"; $("run").classList.add("on");
     startT=ctx.currentTime+leadSec(); offsets.reset(); onset.reset();
     if(!beatClock) beatClock=MP.clock.createBeatClock(ctx,{ahead:0.3,intervalMs:40});
@@ -528,6 +556,7 @@
   }
   function stop(){
     S.running=false;
+    MP.wake.off();
     $("run").textContent="開始"; $("run").classList.remove("on");
     if(beatClock) beatClock.stop();
     cancelAnimationFrame(raf);
@@ -553,12 +582,13 @@
       setSeg(id,b.dataset.v); fn(b.dataset.v);
     });
   }
-  seg("lead",function(v){ S.lead=parseInt(v,10); restart(); });
-  seg("demo",function(v){ S.demo=v; });
+  seg("lead",function(v){ S.lead=parseInt(v,10); remember(); restart(); });
+  seg("demo",function(v){ S.demo=v; remember(); });
   seg("micseg",function(v){ S.mic=v; v==="on"?micOn():micOff(); paintFb(); });
 
-  $("bu").addEventListener("click",function(){ S.bpm=Math.min(120,S.bpm+2); $("bv").textContent=S.bpm; restart(); });
-  $("bd").addEventListener("click",function(){ S.bpm=Math.max(30,S.bpm-2); $("bv").textContent=S.bpm; restart(); });
+  function setBpm(v){ S.bpm=Math.max(30,Math.min(120,v)); $("bv").textContent=S.bpm; remember(); restart(); }
+  $("bu").addEventListener("click",function(){ setBpm(S.bpm+2); });
+  $("bd").addEventListener("click",function(){ setBpm(S.bpm-2); });
 
   var sel=$("ex");
 
@@ -582,16 +612,29 @@
     sel.value=S.ex;
   }
   buildExList();
-  sel.addEventListener("change",function(){ S.ex=sel.value; paintMeta(); paintFb(); restart(); });
+  sel.addEventListener("change",function(){ S.ex=sel.value; remember(); paintMeta(); paintFb(); restart(); });
 
   function paintMeta(){
     var x=X();
     $("meta").textContent=x.len+" 拍循環　·　"+x.note;
   }
 
-  paintMeta(); paintFb(); draw(0);
+  /* 控制列要對齊還原出來的設定 */
+  setSeg("lead",String(S.lead)); setSeg("demo",S.demo); $("bv").textContent=S.bpm;
 
-  loadMine().then(function(){ buildExList(); });
+  paintMeta(); paintFb();
+
+  /* 畫布拉到實際裝置像素，掉落塊與音名才不會糊（shared/clock.js） */
+  MP.clock.fitCanvas(cv, g, W, H, function(){ if(!S.running) draw(0); });
+  draw(0);
+
+  loadMine().then(function(){
+    /* 上次練的是自己打的譜，這時才查得到 */
+    if(wantEx && MINE[wantEx]) S.ex=wantEx;
+    wantEx=null;
+    buildExList();
+    paintMeta(); paintFb(); restart();
+  });
   if(insecure()){
     $("gate").innerHTML='<div class="err">目前是 <code>file://</code> 環境,'+
       '「聽我彈」不能用。掉落塊與示範音正常。</div>';

@@ -6,7 +6,12 @@
 <title>樂器練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -299,6 +304,7 @@
 
 <script src="shared/store.js"></script>
 <script src="shared/stages.js"></script>
+<script src="shared/prefs.js"></script>
 <script>
 (function(){
   "use strict";
@@ -307,9 +313,21 @@
   /* ---------- 今天練什麼 ----------
      只是把樂器選擇寫進模組連結（?inst=piano）。有樂器之分的模組會拿它
      當預設值，其餘的忽略但會原樣帶回來，所以來回切換不會被重設。
-     用 URL 參數而不是儲存，是因為 file:// 下沒有可用的儲存。 */
+     模組之間的傳遞用 URL 參數而不是儲存，因為那在任何環境都成立。
 
-  var inst = /[?&]inst=piano/.test(location.search) ? "piano" : "guitar";
+     另外把選擇記下來：從桌面圖示重開時網址是乾淨的 index.html，
+     沒有這一層的話每天早上都會從木吉他重選一次。
+     網址上有 ?inst= 就以網址為準（那是從模組頁返回，帶著當下的選擇）。 */
+
+  var inst;
+  if(/[?&]inst=/.test(location.search)){
+    inst = /[?&]inst=piano/.test(location.search) ? "piano" : "guitar";
+  } else {
+    inst = (window.MP && MP.prefs)
+      ? MP.prefs.load("index", { inst:"guitar" }).inst
+      : "guitar";
+    if(inst !== "piano") inst = "guitar";
+  }
   var mods = [].slice.call(document.querySelectorAll("a.mod"));
   var bases = mods.map(function(a){ return a.getAttribute("href"); });
 
@@ -319,12 +337,15 @@
   };
 
   function applyInst(){
-    var q = inst === "piano" ? "?inst=piano" : "";
+    /* 木吉他也明寫 ?inst=guitar：模組頁的返回連結是把 location.search 原樣帶回來，
+       空字串會讓 index 以為「沒指定」而改用記住的值，選了木吉他卻跳回鋼琴。 */
+    var q = "?inst=" + inst;
     mods.forEach(function(a, i){ a.setAttribute("href", bases[i] + q); });
     Array.prototype.forEach.call($("inst").children, function(x){
       x.setAttribute("aria-pressed", x.dataset.v === inst ? "true" : "false");
     });
     $("pickhint").textContent = HINT[inst];
+    if(window.MP && MP.prefs) MP.prefs.save("index", { inst:inst });
   }
 
   $("inst").addEventListener("click", function(e){

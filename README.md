@@ -22,8 +22,11 @@
 cd "C:\Users\user\Desktop\富毅共享資料夾\程式\MUSIC PRACTICE"; git add -A; git commit -m "改了什麼"; git push
 ```
 
-推上去約 30 秒後 GitHub Pages 自動重建生效。快取是網路優先，
+推上去約 30 秒後 GitHub Pages 自動重建生效。快取是網路優先（等超過 2.5 秒才用快取），
 **不需要**再改 `sw.js` 的 VERSION。
+
+網路很差的時候可能會先看到上一版——快取是這樣救場的。背景那次網路請求仍然會跑完並
+更新快取，再進來一次就是新版。
 
 ### 本機預覽
 
@@ -73,13 +76,28 @@ start chrome --new-window --incognito "https://windsjp00171-star.github.io/music
 
 ### 今天練什麼
 
-`index.html` 上方可以選木吉他或鋼琴，它會把選擇寫進下面的模組連結（`?inst=piano`）。
+`index.html` 上方可以選木吉他或鋼琴，它會把選擇寫進下面的模組連結（`?inst=guitar`／`?inst=piano`）。
 
 - `zero`、`fingering`、`demo`、`progress`、`chord-trainer` 會拿它當預設樂器，
   頁內的切換仍然隨時可改
 - 其餘模組不分樂器，但會把參數原樣帶回 index，來回切換不會被重設
 
-用 URL 參數而不是儲存，是因為 `file://` 下沒有可用的儲存。
+模組之間用 URL 參數傳遞，因為那在任何環境都成立。
+另外首頁會把選擇記下來，從桌面圖示重開（網址是乾淨的 `index.html`）時沿用上次的，
+網址上有 `?inst=` 時仍以網址為準。
+
+### 練習設定會被記住
+
+和弦轉換練習的速度、拍號、幾小節換一次、和弦池，兩個掉落練習的練哪一個與速度，
+跟著彈的曲目與伴奏——都會記住，不用每次重設。存在 `shared/prefs.js`，
+跟其他資料一樣綁 origin（`file://`、`localhost`、線上版各記各的）。
+
+**麥克風開關刻意不記**：記住「開」的話一進頁面就會跳權限視窗。
+
+### 練習中螢幕不會自己暗掉
+
+節拍器、掉落練習、跟著彈、調音器啟動時會擋住螢幕休眠（`shared/wake.js`），
+停止就放開。這只在 `https://` 或 `localhost` 有效，其他環境會照系統設定睡。
 
 ### 麥克風功能需要 HTTPS
 
@@ -125,7 +143,7 @@ playalong / falling / falling-guitar / songs .html
 shared/
   tokens.css          設計 token
   skin.css            視覺層（掛在各頁 style 之後）
-  clock.js            lookahead 排程器、圓角矩形
+  clock.js            lookahead 排程器、圓角矩形、畫布解析度對齊
   timing.js           音頭偵測、時間差統計
   stages.js           八關關卡資料
   theory.js           樂理計算（順階和弦、capo、和弦解析）
@@ -133,6 +151,8 @@ shared/
   pitch.js            音高偵測、麥克風
   audio.js            節拍 click、音色合成
   store.js            儲存與匯出
+  prefs.js            記住上次的練習設定
+  wake.js             練習中不讓螢幕睡著
 ```
 
 ### 改東西的時候
