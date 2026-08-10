@@ -91,9 +91,16 @@
                 background:var(--ink-3); border-radius:1px; }
   .meter .center{ position:absolute; top:12px; left:50%; width:2px; height:18px;
                   background:var(--dim); transform:translateX(-50%); }
-  .meter .needle{ position:absolute; top:6px; width:3px; height:30px;
+  /* 指針位置用 transform 不用 left。
+     left 每改一次就觸發 layout → paint → composite，而這支指針是麥克風開著時
+     每一幀都在更新的（一秒 60 次），等於整個調音過程都在重排版面。
+     transform 走合成器，不碰 layout。
+     水平位移量是「軌道寬度的百分比」，而 translateX 的 % 是相對自己的寬度（3px），
+     所以偏移量在 JS 端換算成 px，見 setRead()。 */
+  .meter .needle{ position:absolute; top:6px; left:50%; width:3px; height:30px;
                   background:var(--amber); border-radius:2px;
-                  transform:translateX(-50%); transition:left .08s linear; }
+                  transform:translateX(-50%); transition:transform .08s linear;
+                  will-change:transform; }
   .meter .needle.ok{ background:var(--good); }
   .meter .scale{ display:flex; justify-content:space-between; margin-top:26px;
                  font-size:10px; color:var(--dim); font-family:"Archivo",sans-serif; }
@@ -282,7 +289,7 @@
   function meter(id){
     var d=document.createElement("div"); d.className="meter";
     d.innerHTML='<div class="rail"></div><div class="center"></div>'+
-      '<div class="needle" id="'+id+'" style="left:50%"></div>'+
+      '<div class="needle" id="'+id+'"></div>'+
       '<div class="scale"><span>−50</span><span>0</span><span>+50</span></div>';
     return d;
   }
@@ -411,7 +418,7 @@
     if(!d){
       el.className="note dim"; el.textContent="—";
       hz.textContent="等待聲音";
-      if(nd){ nd.style.left="50%"; nd.classList.remove("ok"); }
+      if(nd){ nd.style.transform="translateX(-50%)"; nd.classList.remove("ok"); }
       return;
     }
     var m=ftom(d.freq), ref = targetMidi===undefined ? Math.round(m) : targetMidi;
@@ -421,7 +428,9 @@
     hz.textContent=d.freq.toFixed(1)+" Hz　"+(cents>0?"+":"")+cents+" 音分";
     if(nd){
       var p=Math.max(-50,Math.min(50,cents));
-      nd.style.left=(50+p)+"%";
+      /* p 是 ±50 音分 → ±半個軌道寬。軌道就是 .meter 本身的寬度。 */
+      var railW=nd.parentNode.clientWidth || 0;
+      nd.style.transform="translateX(-50%) translateX("+(p/100*railW).toFixed(1)+"px)";
       nd.classList.toggle("ok", Math.abs(cents)<=5);
     }
     return cents;
