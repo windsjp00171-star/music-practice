@@ -168,7 +168,9 @@
 
 <script src="shared/chords.js"></script>
 <script src="shared/pitch.js"></script>
+<script src="shared/store.js"></script>
 <script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -178,8 +180,9 @@
     return;
   }
 
-  /* 防止螢幕睡著是加分項，載入失敗就退成無動作，頁面照常用 */
+  /* 防止螢幕睡著與練習日誌是加分項，載入失敗就退成無動作，頁面照常用 */
   MP.wake = MP.wake || { on:function(){}, off:function(){} };
+  MP.log  = MP.log  || { begin:function(){}, end:function(){} };
   var $=function(id){ return document.getElementById(id); };
 
   var OPEN=MP.chords.GUITAR_TUNING;          // 第6弦 → 第1弦 MIDI
@@ -227,6 +230,7 @@
       mic=h; ctx=h.ctx; analyser=h.analyser; buf=h.buf;
       live=true;
       MP.wake.on();                   // 調音時兩手都在琴上，別讓螢幕暗掉
+      MP.log.begin("listen");
       $("gate").innerHTML="";
       $("main").classList.remove("hidden");
       $("mic").textContent="關閉麥克風";
@@ -244,6 +248,7 @@
   function stopMic(){
     live=false;
     MP.wake.off();
+    MP.log.end();
     cancelAnimationFrame(raf);
     MP.pitch.releaseMic(mic);
     mic=null; ctx=null; analyser=null; buf=null;

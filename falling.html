@@ -156,6 +156,7 @@
 <script src="shared/timing.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -165,9 +166,12 @@
     return;
   }
 
-  /* 記設定與防止螢幕睡著都是加分項，載入失敗就退成無動作，頁面照常用 */
+  /* 記設定、防止螢幕睡著、練習日誌都是加分項，載入失敗就退成無動作，頁面照常用 */
   MP.prefs = MP.prefs || { load:function(n,d){ return d; }, save:function(){} };
   MP.wake  = MP.wake  || { on:function(){}, off:function(){} };
+  MP.log   = MP.log   || { begin:function(){}, end:function(){},
+                           noteBest:function(){ return Promise.resolve(false); },
+                           readBest:function(){ return Promise.resolve({}); } };
   var $=function(id){ return document.getElementById(id); };
   var LO=48, HI=71;                       // C3 → B4
   var NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -397,6 +401,54 @@
   /* ---------- 繪製 ---------- */
   var startT=0, hitFlash={};
   var offsets=MP.timing.createOffsets({limit:16,okAvg:30,offAvg:70,okSd:35,offSd:70});
+  /* ---------- 命中率與個人最佳 ----------
+     容許窗固定 140ms。這幾個練習最快 BPM 120 也是一拍一個音（500ms），
+     窗口不會碰到隔壁的音，所以不必隨速度縮放。
+     只有開麥克風時才推進：關著麥克風的話一個音頭都收不到，
+     照樣結算會變成 0%，那是假的失敗。 */
+  var score=MP.timing.createScore({tol:0.14});
+  var scoreOn=false;
+
+  function planScore(){
+    var x=X(), sp=spb();
+    score.setPlan(x.e.map(function(e){ return e.b*sp; }), x.len*sp);
+  }
+
+  /* 這一輪夠長才算數：至少跑完一輪循環，而且至少 8 個音。
+     不然停在第二個音就停，很容易「100%」。 */
+  function saveBest(){
+    var st=score.stats(); if(!st) return;
+    var x=X();
+    if(st.expected < Math.max(8, x.e.length)) return;
+    MP.log.noteBest("falling:"+S.ex, S.bpm, st.rate, "鋼琴 · "+x.name)
+      .then(function(updated){ if(updated) loadBest(); });
+  }
+
+  /* ---------- 個人最佳的顯示 ----------
+     只讀不寫。換練習就重讀，因為每個練習各自有一筆。 */
+  var bestRec=null;
+  function loadBest(){
+    MP.log.readBest().then(function(b){
+      bestRec = b["falling:"+S.ex] || null;
+      paintFb();
+    });
+  }
+
+  /* 命中率的一列 ＋ 個人最佳的一句。兩個掉落模組共用這個寫法，
+     但文案各自留在自己檔案裡（跟建議文案同一個道理）。 */
+  function scoreRow(){
+    var sc=score.stats();
+    if(!sc) return "";
+    var cls = sc.rate>=90 ? "ok" : (sc.rate>=70 ? "off" : "bad");
+    return MP.timing.row("彈到的音",
+      sc.hit+" / "+sc.expected+"　"+sc.rate+"%", cls);
+  }
+  function bestLine(){
+    if(!bestRec) return '<br>命中率到 90% 的那一輪會記下速度，之後可以拿來比。';
+    return '<br>這個練習你彈乾淨過的最高速度：<b>BPM '+bestRec.bpm+
+           '</b>（命中率 '+bestRec.rate+'%，'+bestRec.on+'）。';
+  }
+
 
   function spb(){ return 60/S.bpm; }
   function leadSec(){ return S.lead*spb(); }
@@ -508,6 +560,7 @@
       var lt=(((now-startT)%loopSec)+loopSec)%loopSec;
       var best=MP.timing.nearestOffset(lt, x.e.map(function(e){ return e.b*sp; }), loopSec);
       if(best!==null) offsets.push(best*1000);
+      score.onset(now-startT);
       paintFb(d);
     }
   }
@@ -525,15 +578,16 @@
       f.innerHTML=MP.timing.idleHtml("開始彈,這裡會顯示時間差。");
       return;
     }
-    var extra="";
+    var extra=scoreRow();
     if(!X().poly && d && d.freq){
-      extra=MP.timing.row("聽到的音", MP.pitch.nameOf(ftom(d.freq)));
+      extra+=MP.timing.row("聽到的音", MP.pitch.nameOf(ftom(d.freq)));
     }
     /* 建議文案是鋼琴自己的：慢了通常是「找鍵找太久」 */
     var advice = st.onTime ? "時間差很小,這樣就對了。"
       : st.late ? "你平均慢了。多半是找鍵找太久——把速度降下來,讓手先記住位置。"
                 : "你平均快了。不要搶在塊碰到線之前按。";
     if(X().poly) advice+='<br>三個音一起彈時只判斷時機,不判斷按對哪些鍵——那要用單音練習。';
+    advice+=bestLine();
     f.innerHTML=MP.timing.rowsHtml(st, extra, advice);
   }
 
@@ -542,13 +596,16 @@
     if(!S.running) return;
     raf=requestAnimationFrame(loop);
     draw(ctx.currentTime);
+    if(scoreOn) score.advance(ctx.currentTime-startT);
     if(S.mic==="on") listen();
   }
   function start(){
     A(); S.running=true;
     MP.wake.on();                     // 手在琴上、沒人碰螢幕，別讓它暗掉
+    MP.log.begin("falling");
     $("run").textContent="停止"; $("run").classList.add("on");
     startT=ctx.currentTime+leadSec(); offsets.reset(); onset.reset();
+    planScore(); scoreOn=(S.mic==="on");
     if(!beatClock) beatClock=MP.clock.createBeatClock(ctx,{ahead:0.3,intervalMs:40});
     beatClock.start(startT, spb, onBeat);
     raf=requestAnimationFrame(loop);
@@ -557,6 +614,8 @@
   function stop(){
     S.running=false;
     MP.wake.off();
+    saveBest();                       // 先結算再清掉
+    MP.log.end();
     $("run").textContent="開始"; $("run").classList.remove("on");
     if(beatClock) beatClock.stop();
     cancelAnimationFrame(raf);
@@ -584,7 +643,15 @@
   }
   seg("lead",function(v){ S.lead=parseInt(v,10); remember(); restart(); });
   seg("demo",function(v){ S.demo=v; remember(); });
-  seg("micseg",function(v){ S.mic=v; v==="on"?micOn():micOff(); paintFb(); });
+  seg("micseg",function(v){
+    S.mic=v; v==="on"?micOn():micOff();
+    /* 練到一半才開麥克風的話，前面沒收到的音不該算成漏掉：
+       重排之後把已經過去的部分跳掉，從現在開始才計分 */
+    if(v==="on"&&S.running){
+      planScore(); score.skipTo(ctx.currentTime-startT); scoreOn=true;
+    } else scoreOn=false;
+    paintFb();
+  });
 
   function setBpm(v){ S.bpm=Math.max(30,Math.min(120,v)); $("bv").textContent=S.bpm; remember(); restart(); }
   $("bu").addEventListener("click",function(){ setBpm(S.bpm+2); });
@@ -612,7 +679,9 @@
     sel.value=S.ex;
   }
   buildExList();
-  sel.addEventListener("change",function(){ S.ex=sel.value; remember(); paintMeta(); paintFb(); restart(); });
+  sel.addEventListener("change",function(){
+    S.ex=sel.value; remember(); paintMeta(); loadBest(); paintFb(); restart();
+  });
 
   function paintMeta(){
     var x=X();
@@ -622,7 +691,7 @@
   /* 控制列要對齊還原出來的設定 */
   setSeg("lead",String(S.lead)); setSeg("demo",S.demo); $("bv").textContent=S.bpm;
 
-  paintMeta(); paintFb();
+  paintMeta(); paintFb(); loadBest();
 
   /* 畫布拉到實際裝置像素，掉落塊與音名才不會糊（shared/clock.js） */
   MP.clock.fitCanvas(cv, g, W, H, function(){ if(!S.running) draw(0); });
@@ -633,7 +702,7 @@
     if(wantEx && MINE[wantEx]) S.ex=wantEx;
     wantEx=null;
     buildExList();
-    paintMeta(); paintFb(); restart();
+    paintMeta(); paintFb(); loadBest(); restart();
   });
   if(insecure()){
     $("gate").innerHTML='<div class="err">目前是 <code>file://</code> 環境,'+

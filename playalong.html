@@ -188,6 +188,7 @@
 <script src="shared/timing.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -200,6 +201,7 @@
   /* 記設定與防止螢幕睡著都是加分項，載入失敗就退成無動作，頁面照常用 */
   MP.prefs = MP.prefs || { load:function(n,d){ return d; }, save:function(){} };
   MP.wake  = MP.wake  || { on:function(){}, off:function(){} };
+  MP.log   = MP.log   || { begin:function(){}, end:function(){} };
   var $=function(id){ return document.getElementById(id); };
 
   /* ---------- 曲目 ---------- */
@@ -494,6 +496,7 @@
     A();
     S.running=true;
     MP.wake.on();                     // 手在琴上、沒人碰螢幕，別讓它暗掉
+    MP.log.begin("playalong");
     $("run").textContent="停止"; $("run").classList.add("on");
     sBeat=0; sBar=-1; queue.length=0;
     var nextT=ctx.currentTime+0.15;
@@ -507,6 +510,7 @@
   function stop(){
     S.running=false;
     MP.wake.off();
+    MP.log.end();
     $("run").textContent="開始"; $("run").classList.remove("on");
     if(beatClock) beatClock.stop();
     cancelAnimationFrame(raf); queue.length=0;

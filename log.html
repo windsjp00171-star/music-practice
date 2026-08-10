@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>練習日誌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121A18">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="shared/tokens.css">
+<script>
+/* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
+(function(){
+  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  var s=document.createElement("style");
+  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
+    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  document.head.appendChild(s);
+})();
+</script>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    background:var(--ink); color:var(--paper);
+    font-family:"Noto Sans TC", system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased; padding-bottom:48px;
+  }
+  .wrap{ max-width:620px; margin:0 auto; padding:0 16px; }
+
+  header{ padding:20px 0 14px; border-bottom:1px solid var(--line); }
+  .htop{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
+  .count{ font-family:"Archivo",sans-serif; font-weight:800; font-size:14px;
+          color:var(--amber); font-variant-numeric:tabular-nums; }
+  header p{ font-size:12px; color:var(--dim); margin-top:6px; line-height:1.65; }
+
+  h2{ font-size:12.5px; font-weight:700; letter-spacing:.12em; color:var(--paper);
+      margin:26px 0 12px; }
+
+  /* ---------- 熱區 ----------
+     一欄一週（週一到週日往下），跟一般的貢獻圖同一個讀法。
+     格子刻意不做點擊展開：手指點 13px 的格子點不準，明細直接列在下面。 */
+  .heat{ display:flex; gap:3px; overflow-x:auto; padding-bottom:6px; }
+  .hcol{ display:flex; flex-direction:column; gap:3px; flex:0 0 auto; }
+  .cell{ width:13px; height:13px; border-radius:3px; background:var(--ink-3); }
+  .cell.l1{ background:rgba(233,166,60,.28); }
+  .cell.l2{ background:rgba(233,166,60,.52); }
+  .cell.l3{ background:rgba(233,166,60,.78); }
+  .cell.l4{ background:var(--amber); }
+  .cell.future{ background:transparent; }
+  .cell.today{ box-shadow:0 0 0 1.5px var(--paper); }
+
+  /* 月份標籤絕對定位到欄位上，不用 flex 排：
+     「5月」比一格（13px）寬，用 flex 排會把後面的欄位全部推歪。 */
+  .months{ position:relative; height:13px; margin-bottom:4px; overflow:hidden; }
+  .mlab{ position:absolute; top:0; font-family:"Archivo",sans-serif;
+         font-size:9.5px; color:var(--dim); letter-spacing:.04em; white-space:nowrap; }
+
+  .legend{ display:flex; align-items:center; gap:6px; margin-top:10px;
+           font-size:11px; color:var(--dim); }
+  .legend .cell{ width:11px; height:11px; }
+
+  /* ---------- 每天 ---------- */
+  .day{
+    background:var(--ink-2); border:1px solid var(--line);
+    border-radius:11px; padding:13px 15px; margin-bottom:9px;
+  }
+  .dtop{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .date{ font-family:"Archivo",sans-serif; font-weight:700; font-size:14px;
+         font-variant-numeric:tabular-nums; }
+  .dsum{ font-size:12px; color:var(--amber); font-variant-numeric:tabular-nums; }
+  .mods{ margin-top:9px; display:flex; flex-direction:column; gap:5px; }
+  .mrow{ display:flex; align-items:center; gap:9px; font-size:12px; }
+  .mname{ color:#C8CFCB; flex:0 0 auto; min-width:8.5em; }
+  .mbar{ flex:1 1 auto; height:4px; background:var(--ink-3);
+         border-radius:99px; overflow:hidden; }
+  .mbar span{ display:block; height:100%; background:var(--amber); border-radius:99px; }
+  .mmin{ color:var(--dim); font-variant-numeric:tabular-nums; flex:0 0 auto; }
+
+  /* ---------- 個人最佳 ---------- */
+  .best{
+    background:var(--ink-2); border:1px solid var(--line);
+    border-radius:11px; padding:13px 15px; margin-bottom:9px;
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  }
+  .bname{ font-size:13px; }
+  .bval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:16px;
+         color:var(--good); font-variant-numeric:tabular-nums; flex:0 0 auto; }
+  .bsub{ font-size:11px; color:var(--dim); margin-top:4px; }
+
+  .empty{ font-size:12.5px; color:var(--dim); line-height:1.85;
+          background:var(--ink-2); border:1px solid var(--line);
+          border-radius:11px; padding:15px 16px; }
+  .empty b{ color:var(--paper); font-weight:500; }
+
+  .foot{ display:flex; justify-content:space-between; align-items:center;
+         gap:12px; margin-top:22px; }
+  .ghost{
+    background:transparent; color:var(--dim); border:1px solid var(--line);
+    border-radius:8px; padding:8px 14px; font-family:inherit; font-size:12.5px;
+    cursor:pointer;
+  }
+  .ghost:hover{ color:var(--paper); border-color:var(--dim); }
+  .status{ font-size:11.5px; color:var(--dim); }
+</style>
+<link rel="stylesheet" href="shared/skin.css">
+</head>
+<body>
+<div class="wrap">
+
+  <a class="mp-back" href="index.html">← 全部模組</a>
+
+  <header>
+    <div class="htop">
+      <h1>練習日誌</h1>
+      <span class="count" id="count">—</span>
+    </div>
+    <p>只記「哪天練了什麼、多久」。<b>沒有連續天數</b>——漏一天不會有任何反應，
+       這裡不是用來逼你的。</p>
+  </header>
+
+  <h2>最近十二週</h2>
+  <div class="months" id="months"></div>
+  <div class="heat" id="heat"></div>
+  <div class="legend">
+    <span>少</span>
+    <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span>
+    <span class="cell l3"></span><span class="cell l4"></span>
+    <span>多</span>
+  </div>
+
+  <h2>彈得乾淨的最高速度</h2>
+  <div id="bestbox"></div>
+
+  <h2>每天練了什麼</h2>
+  <div id="days"></div>
+
+  <div class="foot">
+    <span class="status" id="status">載入中…</span>
+    <button class="ghost" id="reset" type="button">清空日誌</button>
+  </div>
+
+</div>
+
+<script src="shared/store.js"></script>
+<script src="shared/log.js"></script>
+<script>
+(function(){
+  "use strict";
+  if(!window.MP||!MP.store||!MP.log){
+    document.body.innerHTML='<p style="max-width:620px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/store.js 與 shared/log.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    return;
+  }
+  var $=function(id){ return document.getElementById(id); };
+
+  var WEEKS=12;
+  var COL=16;                /* 一欄 13px ＋ 間距 3px */
+  var RECENT=30;             /* 明細只列最近這麼多天，更早的看匯出 */
+  var LABEL=MP.log.MODULE_LABEL;
+
+  function mins(sec){
+    var m=Math.round(sec/60);
+    if(m<1) return "<1 分";
+    if(m<60) return m+" 分";
+    return Math.floor(m/60)+" 小時 "+String(m%60).padStart(2,"0")+" 分";
+  }
+  function ymd(d){
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+
+           "-"+String(d.getDate()).padStart(2,"0");
+  }
+  function daySum(rec){
+    var s=0; for(var k in rec) if(rec.hasOwnProperty(k)) s+=rec[k];
+    return s;
+  }
+
+  /* 強度分四級。用固定門檻而不是「跟最高的那天比」：
+     比例式會讓某天練特別久之後，其他天全部看起來像沒練。 */
+  function level(sec){
+    if(!sec) return "";
+    if(sec < 10*60) return "l1";
+    if(sec < 25*60) return "l2";
+    if(sec < 45*60) return "l3";
+    return "l4";
+  }
+
+  function renderHeat(log){
+    var heat=$("heat"), months=$("months");
+    heat.innerHTML=""; months.innerHTML="";
+
+    var today=new Date(); today.setHours(0,0,0,0);
+    var todayKey=ymd(today);
+
+    /* 從 WEEKS 週前的那個週一開始 */
+    var start=new Date(today);
+    var back=(start.getDay()+6)%7;                 // 週一 = 0
+    start.setDate(start.getDate()-back-(WEEKS-1)*7);
+
+    var lastMonth=-1, lastLabelCol=-99;
+    for(var w=0; w<WEEKS; w++){
+      var col=document.createElement("div");
+      col.className="hcol";
+      var colMonth=-1;
+
+      for(var dow=0; dow<7; dow++){
+        var d=new Date(start);
+        d.setDate(start.getDate()+w*7+dow);
+        var key=ymd(d);
+        var c=document.createElement("div");
+
+        if(d>today){
+          c.className="cell future";
+        } else {
+          var sec=log[key] ? daySum(log[key]) : 0;
+          c.className="cell "+level(sec)+(key===todayKey?" today":"");
+          c.title=key+(sec?"　"+mins(sec):"　沒練");
+        }
+        if(dow===0) colMonth=d.getMonth();
+        col.appendChild(c);
+      }
+      heat.appendChild(col);
+
+      /* 換月才標，而且跟上一個標籤至少隔兩欄——不然「5月6月」會疊在一起 */
+      if(colMonth!==lastMonth){
+        if(w-lastLabelCol >= 2){
+          var lab=document.createElement("span");
+          lab.className="mlab";
+          lab.style.left=(w*COL)+"px";
+          lab.textContent=(colMonth+1)+"月";
+          months.appendChild(lab);
+          lastLabelCol=w;
+        }
+        lastMonth=colMonth;
+      }
+    }
+  }
+
+  function renderDays(log){
+    var box=$("days"); box.innerHTML="";
+    var all=Object.keys(log).sort().reverse();
+    var days=all.slice(0, RECENT);
+
+    if(!all.length){
+      box.innerHTML='<p class="empty">還沒有練習紀錄。<br>'+
+        '到<b>和弦轉換練習</b>、<b>掉落練習</b>、<b>跟著彈</b>或<b>聽我彈</b>按開始，'+
+        '練滿 '+MP.log.MIN_RUN+' 秒就會記進來。</p>';
+      return;
+    }
+
+    days.forEach(function(d){
+      var rec=log[d], sum=daySum(rec);
+      var card=document.createElement("div");
+      card.className="day";
+
+      var top=document.createElement("div");
+      top.className="dtop";
+      top.innerHTML='<span class="date"></span><span class="dsum"></span>';
+      top.children[0].textContent=d;
+      top.children[1].textContent=mins(sum);
+      card.appendChild(top);
+
+      var mods=document.createElement("div");
+      mods.className="mods";
+      Object.keys(rec).sort(function(a,b){ return rec[b]-rec[a]; }).forEach(function(m){
+        var r=document.createElement("div");
+        r.className="mrow";
+        r.innerHTML='<span class="mname"></span>'+
+                    '<span class="mbar"><span></span></span>'+
+                    '<span class="mmin"></span>';
+        r.querySelector(".mname").textContent=LABEL[m]||m;
+        r.querySelector(".mbar span").style.width=(rec[m]/sum*100)+"%";
+        r.querySelector(".mmin").textContent=mins(rec[m]);
+        mods.appendChild(r);
+      });
+      card.appendChild(mods);
+      box.appendChild(card);
+    });
+
+    if(all.length > RECENT){
+      var more=document.createElement("p");
+      more.className="empty";
+      more.innerHTML="只列最近 "+RECENT+" 天。更早的 "+(all.length-RECENT)+
+                     " 天在首頁「匯出 markdown」裡，那份是完整的。";
+      box.appendChild(more);
+    }
+  }
+
+  function renderBest(best){
+    var box=$("bestbox"); box.innerHTML="";
+    var keys=Object.keys(best);
+
+    if(!keys.length){
+      box.innerHTML='<p class="empty">還沒有紀錄。<br>'+
+        '在掉落練習裡打開<b>聽我彈</b>，跑完一輪而且命中率到 '+MP.log.MIN_RATE+
+        '%，那個速度就會記下來。<br>'+
+        '記的是<b>速度</b>不是分數——BPM 30 拿 100% 跟 BPM 70 拿 92%，後者才是進步。</p>';
+      return;
+    }
+
+    keys.sort(function(a,b){ return best[b].bpm-best[a].bpm; }).forEach(function(k){
+      var b=best[k];
+      var row=document.createElement("div");
+      row.className="best";
+      row.innerHTML='<div><div class="bname"></div><div class="bsub"></div></div>'+
+                    '<span class="bval"></span>';
+      row.querySelector(".bname").textContent=b.name||k;
+      row.querySelector(".bsub").textContent="命中率 "+b.rate+"%　"+b.on;
+      row.querySelector(".bval").textContent="BPM "+b.bpm;
+      box.appendChild(row);
+    });
+  }
+
+  function load(){
+    if(!MP.store.available()){
+      $("status").textContent="這個環境無法儲存，日誌不會累積";
+      renderHeat({}); renderDays({}); renderBest({});
+      return;
+    }
+    Promise.all([MP.log.readLog(), MP.log.readBest()]).then(function(r){
+      var log=r[0], best=r[1];
+      renderHeat(log); renderDays(log); renderBest(best);
+
+      var days=Object.keys(log).length, total=0;
+      Object.keys(log).forEach(function(d){ total+=daySum(log[d]); });
+      $("count").textContent = days ? days+" 天　"+mins(total) : "—";
+      $("status").textContent = days ? "已記錄" : "還沒有紀錄";
+    }).catch(function(){
+      $("status").textContent="讀取失敗";
+      renderHeat({}); renderDays({}); renderBest({});
+    });
+  }
+
+  $("reset").addEventListener("click",function(){
+    if(!confirm("清空練習日誌與個人最佳？無法復原。\n（關卡進度、指法圖註記、我的曲目不受影響。）")) return;
+    Promise.all([
+      MP.store.set(MP.store.KEYS.log, {}),
+      MP.store.set(MP.store.KEYS.best, {})
+    ]).then(load).catch(function(){ $("status").textContent="清空失敗"; });
+  });
+
+  /* 這個模組不分樂器，但要把 index.html 的選擇原樣帶回去，返回後才不會被重設 */
+  (function(){
+    var back=document.querySelector(".mp-back");
+    if(back) back.href="index.html"+location.search;
+  })();
+
+  load();
+})();
+</script>
+<script src="shared/sw-register.js"></script>
+</body>
+</html>
