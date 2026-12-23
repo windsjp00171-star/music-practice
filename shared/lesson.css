@@ -1,0 +1,21 @@
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--ink); color:var(--paper); font-family:"Noto Sans TC",system-ui,sans-serif;
+        line-height:1.8; padding:0 14px 40px; }
+  .wrap{ max-width:620px; margin:0 auto; }
+  .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
+  header{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  h1{ font-size:21px; } h2{ font-size:24px; margin-bottom:12px; } h3{ font-size:17px; margin:20px 0 8px; }
+  button,.btn{ min-height:48px; padding:10px 16px; border-radius:9px; border:1px solid var(--line);
+          background:var(--ink-3); color:var(--paper); font-family:inherit; font-size:16px; cursor:pointer;
+          text-decoration:none; display:inline-block; }
+  button.main{ background:var(--amber); color:#241703; border-color:var(--amber); font-weight:700; }
+  button:disabled{ opacity:.35; cursor:default; }
+  .card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:12px; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .nav{ justify-content:space-between; margin-top:14px; }
+  .nav button{ flex:1; }
+  .progress{ font-size:13px; color:var(--dim); margin-top:8px; }
+  li{ font-size:18px; margin:0 0 10px 1.3em; }
+  .press{ font-size:20px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .press b{ display:inline-block; min-width:4.2em; color:var(--amber); }
+  .tip{ font-size:15px; color:var(--dim); margin-top:10px; }

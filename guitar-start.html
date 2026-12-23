@@ -7,29 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <link rel="stylesheet" href="shared/tokens.css">
-<style>
-  *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ background:var(--ink); color:var(--paper); font-family:"Noto Sans TC",system-ui,sans-serif;
-        line-height:1.8; padding:0 14px 40px; }
-  .wrap{ max-width:620px; margin:0 auto; }
-  .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
-  header{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  h1{ font-size:21px; } h2{ font-size:24px; margin-bottom:12px; } h3{ font-size:17px; margin:20px 0 8px; }
-  button,.btn{ min-height:48px; padding:10px 16px; border-radius:9px; border:1px solid var(--line);
-          background:var(--ink-3); color:var(--paper); font-family:inherit; font-size:16px; cursor:pointer;
-          text-decoration:none; display:inline-block; }
-  button.main{ background:var(--amber); color:#241703; border-color:var(--amber); font-weight:700; }
-  button:disabled{ opacity:.35; cursor:default; }
-  .card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:12px; }
-  .row{ display:flex; flex-wrap:wrap; gap:8px; }
-  .nav{ justify-content:space-between; margin-top:14px; }
-  .nav button{ flex:1; }
-  .progress{ font-size:13px; color:var(--dim); margin-top:8px; }
-  li{ font-size:18px; margin:0 0 10px 1.3em; }
-  .press{ font-size:20px; padding:9px 0; border-bottom:1px solid var(--line); }
-  .press b{ display:inline-block; min-width:4.2em; color:var(--amber); }
-  .tip{ font-size:15px; color:var(--dim); margin-top:10px; }
-</style>
+<link rel="stylesheet" href="shared/lesson.css">
 </head>
 <body>
 <div class="wrap">
@@ -46,23 +24,14 @@
 <script src="shared/chords.js"></script>
 <script src="shared/audio.js"></script>
 <script src="shared/tour.js"></script>
+<script src="shared/lesson.js"></script>
 <script>
 (function(){
   "use strict";
   var $=function(id){ return document.getElementById(id); };
   if(!window.MP||!MP.chords||!MP.audio){ document.body.textContent="共用檔案載入失敗，請重新整理。"; return; }
 
-  function el(tag,text,cls){
-    var e=document.createElement(tag);
-    if(text!==undefined) e.textContent=text;
-    if(cls) e.className=cls;
-    return e;
-  }
-  function bullets(box,items){
-    var ul=el("ul");
-    items.forEach(function(t){ ul.appendChild(el("li",t)); });
-    box.appendChild(ul);
-  }
+  var L=MP.lesson, el=L.el, bullets=L.bullets, text=L.text;
 
   var ctx=null;
   /* strings：弦編號 6～1 的陣列，一條接一條撥 */
@@ -75,24 +44,13 @@
     });
   }
 
-  function text(title,items,tip,extra){
-    return { title:title, draw:function(box){
-      bullets(box,items);
-      if(tip) box.appendChild(el("p",tip,"tip"));
-      if(extra) extra(box);
-    } };
-  }
-
   function chord(name,intro){
     return { title:"和弦 "+name, draw:function(box){
       var shape=MP.chords.GUITAR_SHAPES[name], x=MP.chords.describe(shape);
       box.appendChild(el("p",intro));
       box.appendChild(el("h3","1. 一根一根放上去"));
       x.press.forEach(function(f){
-        var p=el("p",undefined,"press");
-        p.appendChild(el("b",f.name));
-        p.appendChild(document.createTextNode("第 "+f.string+" 弦，第 "+f.fret+" 格"));
-        box.appendChild(p);
+        L.press(box,f.name,"第 "+f.string+" 弦，第 "+f.fret+" 格");
       });
       box.appendChild(el("p",x.mute.length?"第 "+x.mute.join("、")+" 弦不要刷。":"六條弦全部都刷。","tip"));
       box.appendChild(el("h3","2. 一條一條撥，確認有聲音"));
@@ -168,28 +126,7 @@
     })
   ];
 
-  var at=0;
-  function show(i){
-    at=Math.max(0,Math.min(STEPS.length-1,i||0));
-    var box=$("card"); box.textContent="";
-    box.appendChild(el("h2",STEPS[at].title));
-    STEPS[at].draw(box);
-    $("progress").textContent="第 "+(at+1)+" 步／共 "+STEPS.length+" 步";
-    $("prev").disabled=at===0;
-    $("next").disabled=at===STEPS.length-1;
-    /* 步數記在網址上，重新整理或從調音器返回都停在同一步 */
-    history.replaceState(null,"","#"+(at+1));
-    window.scrollTo(0,0);
-  }
-  $("prev").addEventListener("click",function(){ show(at-1); });
-  $("next").addEventListener("click",function(){ show(at+1); });
-  $("help").addEventListener("click",function(){
-    MP.tour([
-      ["card","一次看一步，照著做完再往下。和弦那幾步可以點按鈕聽正確的聲音。"],
-      ["nav","用這兩顆按鈕前後移動，不用照順序也可以回頭看。"]
-    ]);
-  });
-  show(parseInt(location.hash.slice(1),10)-1);
+  L.start(STEPS);
 })();
 </script>
 </body>
