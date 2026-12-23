@@ -61,6 +61,11 @@
     return unit(out);
   }
 
+  /* 和弦至少有三個音名；少於三個多半是止弦聲、碰撞或人聲雜音。 */
+  function hasChord(semi){
+    return chroma(semi).filter(function(x){ return x > 0.1; }).length >= 3;
+  }
+
   /* 每個音帶 6 個泛音，越高越弱。第 3、5 泛音會落在別的音名上，
      樣板要一起算進去，不然 G 跟 Em 這種會更容易混。 */
   function templateFromNotes(midis){
@@ -148,7 +153,7 @@
 
   MP.chroma = {
     LO: LO, HI: HI, PASS: PASS, DEFAULTS: DEFAULTS,
-    semitones: semitones, chroma: chroma,
+    semitones: semitones, chroma: chroma, hasChord: hasChord,
     templateFromNotes: templateFromNotes, average: average,
     similarity: similarity, judge: judge,
     evaluate: evaluate, passes: passes

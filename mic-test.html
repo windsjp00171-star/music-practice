@@ -262,7 +262,8 @@
       return +((pending.frames[0][i]+pending.frames[1][i]+pending.frames[2][i])/3).toPrecision(4);
     });
     var p=pending; pending=null; deadUntil=now+0.35;
-    if(!semi.some(function(x){ return x>0; })){ $("heard").textContent="聲音太小，再彈一次"; return; }
+    var heard=GROUPS[p.group].single ? semi.some(function(x){ return x>0; }) : MP.chroma.hasChord(semi);
+    if(!heard){ $("heard").className="heard bad"; $("heard").textContent="沒聽到和弦，這下不算，再彈一次"; return; }
 
     var sample={ semi:semi, rms:+p.rms.toFixed(4) };
     if(GROUPS[p.group].single){
