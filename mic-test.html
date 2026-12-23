@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121A18">
+<title>麥克風測試</title>
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--ink); color:var(--paper); font-family:"Noto Sans TC",system-ui,sans-serif;
+        font-size:16px; line-height:1.7; padding-bottom:60px; }
+  .wrap{ max-width:640px; margin:0 auto; padding:0 14px; }
+  header{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  h1{ font-size:18px; } h2{ font-size:16px; margin-bottom:6px; }
+  p, li{ font-size:14.5px; color:#C8CFCB; } ol{ padding-left:20px; }
+  button, .btn{ font-family:inherit; font-size:15px; min-height:48px; padding:10px 16px; border-radius:10px;
+          border:1px solid var(--line); background:var(--ink-3); color:var(--paper); cursor:pointer; }
+  button.main{ background:var(--paper); color:var(--ink); font-weight:700; border-color:var(--paper); }
+  button[aria-pressed="true"]{ background:var(--amber); color:#241703; border-color:var(--amber); font-weight:700; }
+  button:disabled{ opacity:.4; cursor:default; }
+  .card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .chord{ font-family:"Archivo",system-ui,sans-serif; font-weight:800; font-size:104px; line-height:1.1; text-align:center; }
+  .count{ font-size:28px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  .heard{ font-size:22px; text-align:center; min-height:1.8em; }
+  .ok{ color:var(--good); } .bad{ color:var(--bad); }
+  .level{ height:10px; background:var(--ink-3); border-radius:5px; overflow:hidden; margin-top:10px; }
+  .level span{ display:block; height:100%; width:0; background:var(--amber); }
+  table{ width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums; }
+  th,td{ border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; font-size:14px; }
+  .hidden{ display:none !important; }
+  textarea{ width:100%; height:90px; margin-top:10px; background:var(--ink-3); color:var(--paper);
+            border:1px solid var(--line); border-radius:8px; padding:8px; font-size:11px; }
+  .tour-on{ outline:3px solid var(--amber); outline-offset:3px; }
+  .tour-box{ position:fixed; left:12px; right:12px; bottom:12px; z-index:10; max-width:620px; margin:0 auto;
+             background:var(--paper); color:var(--ink); border-radius:12px; padding:14px; }
+  .tour-box p{ color:var(--ink); }
+  .tour-box button{ background:var(--ink); }
+  .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>麥克風測試</h1><button id="help" type="button">？ 教學</button></header>
+  <p>先確認手機聽不聽得準，再往下做課程。錄音不儲存、不上傳。</p>
+
+  <div class="card" data-tour="group">
+    <h2>1. 選要測的項目</h2>
+    <div class="row" id="groups"></div>
+    <p id="groupNote"></p>
+  </div>
+
+  <div class="card" data-tour="mic">
+    <h2>2. 開麥克風</h2>
+    <div class="row">
+      <button class="main" id="micBtn" type="button">開啟麥克風</button>
+      <button id="noiseBtn" type="button" disabled>量環境噪音（安靜 3 秒）</button>
+    </div>
+    <div class="level"><span id="level"></span></div>
+    <p id="micMsg">橘色長條會跟著聲音跳。</p>
+  </div>
+
+  <div class="card" data-tour="record">
+    <h2>3. 校正，再測試</h2>
+    <div class="row">
+      <button id="calBtn" type="button" aria-pressed="true">校正（每個 5 下）</button>
+      <button id="testBtn" type="button" aria-pressed="false">正式測試（每個 20 下）</button>
+    </div>
+    <div class="chord" id="chord">G</div>
+    <div class="count" id="count">0 / 5</div>
+    <div class="heard" id="heard" aria-live="polite"></div>
+    <div class="row" id="chordPick"></div>
+    <div class="row" data-tour="undo">
+      <button id="undoBtn" type="button">刪掉上一下</button>
+      <button id="redoBtn" type="button">這個和弦重來</button>
+    </div>
+  </div>
+
+  <div class="card" data-tour="result">
+    <h2>4. 結果</h2>
+    <p>通過標準：每個和弦正確率 85% 以上，誤判率低於 15%。</p>
+    <div id="result"></div>
+  </div>
+
+  <div class="card" data-tour="export">
+    <h2>5. 把結果傳回來</h2>
+    <p>檔案裡只有數字（每一下的音高能量），沒有錄音。</p>
+    <div class="row">
+      <button class="main" id="dlBtn" type="button">下載結果檔</button>
+      <button id="copyBtn" type="button">複製摘要</button>
+      <button id="clearBtn" type="button">清掉這個項目</button>
+    </div>
+    <textarea id="summary" readonly></textarea>
+  </div>
+</div>
+
+<script src="shared/chords.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/pitch.js"></script>
+<script src="shared/timing.js"></script>
+<script src="shared/chroma.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){ return document.getElementById(id); };
+  if(!window.MP||!MP.chords||!MP.store||!MP.pitch||!MP.timing||!MP.chroma){
+    document.body.textContent="共用檔案載入失敗，請重新整理。"; return;
+  }
+
+  var NAMES=["G","C","D","Em"];
+  var CAL_N=5, TEST_N=20, KEY="mic-test-v1";
+  var P=MP.chords.PIANO_PRACTICE;
+
+  function guitarNotes(n){
+    var out=[];
+    MP.chords.GUITAR_SHAPES[n].frets.forEach(function(f,i){
+      if(f!==null) out.push(MP.chords.GUITAR_TUNING[i]+f);
+    });
+    return out;
+  }
+  function noteName(m){ return MP.pitch.nameOf(m)+MP.pitch.octOf(m); }
+
+  var GROUPS={
+    guitar:{ label:"吉他和弦", note:"先調音。手機放在平常練習看得到的位置。每刷一下，用手掌止住弦，停一秒再刷下一下。",
+             notes:guitarNotes },
+    pianoRoot:{ label:"鋼琴原位", note:"手機放譜架上，不要踩踏板。右手彈三個音，放開、停一秒，再彈下一下。",
+             notes:function(n){ return P.root[n]; }, show:true },
+    pianoInv:{ label:"鋼琴轉位", note:"手機放譜架上，不要踩踏板。注意按的鍵跟原位不同，看和弦下方的音名。",
+             notes:function(n){ return P.inversion[n]; }, show:true },
+    bass:{ label:"左手根音（選做）", note:"左手只彈一個音，放開、停一秒，再彈下一下。不需要校正。",
+             notes:function(n){ return [P.bass[n]]; }, show:true, single:true }
+  };
+
+  var S={ group:"guitar", phase:"cal", chord:"G" };
+  var data={};
+  Object.keys(GROUPS).forEach(function(g){ data[g]={ cal:{}, test:{} }; });
+
+  function list(){
+    var bag=data[S.group][S.phase];
+    return bag[S.chord] || (bag[S.chord]=[]);
+  }
+  function need(){ return S.phase==="cal" ? CAL_N : TEST_N; }
+
+  function save(){
+    if(!MP.store.available()) return;
+    MP.store.set(KEY,data).catch(function(){ $("micMsg").textContent="存不進瀏覽器，離開前請先下載結果檔。"; });
+  }
+
+  /* ---------- 樣板與判定 ---------- */
+
+  function theory(group){
+    var t={};
+    NAMES.forEach(function(n){ t[n]=MP.chroma.templateFromNotes(GROUPS[group].notes(n)); });
+    return t;
+  }
+  function personal(group){
+    var t={}, ok=NAMES.every(function(n){
+      var c=data[group].cal[n];
+      if(!c||!c.length) return false;
+      t[n]=MP.chroma.average(c.map(function(s){ return MP.chroma.chroma(s.semi); }));
+      return true;
+    });
+    return ok?t:null;
+  }
+  function judgeFn(group, templates){
+    return function(sample, target){
+      if(GROUPS[group].single){
+        var heard = sample.pc===null ? "?" : MP.pitch.NOTE_NAMES[sample.pc];
+        var hit=NAMES.filter(function(n){ return P.bass[n]%12===sample.pc; })[0];
+        return { accept: sample.pc===P.bass[target]%12, best: hit||heard };
+      }
+      return MP.chroma.judge(MP.chroma.chroma(sample.semi), templates, target);
+    };
+  }
+
+  /* ---------- 麥克風 ---------- */
+
+  var mic=null, raf=null, noiseDb=null, noiseRms=0, freq=null, lock=null;
+  var onset=null, pending=null, deadUntil=0, noiseJob=null;
+
+  function rmsTail(buf){
+    var s=0;
+    for(var i=buf.length-2048;i<buf.length;i++) s+=buf[i]*buf[i];
+    return Math.sqrt(s/2048);
+  }
+  function newOnset(){
+    onset=MP.timing.createOnsetDetector({ minRms:Math.max(0.01,noiseRms*4), rise:1.7, guard:0.3 });
+  }
+  function wake(){
+    if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ lock=l; }).catch(function(){});
+  }
+
+  function micOn(){
+    $("micBtn").disabled=true;
+    MP.pitch.requestMic({ fftSize:16384 }).then(function(h){
+      mic=h;
+      mic.analyser.smoothingTimeConstant=0;
+      mic.ctx.resume();
+      freq=new Float32Array(mic.analyser.frequencyBinCount);
+      newOnset(); wake();
+      $("micBtn").disabled=false; $("micBtn").textContent="關閉麥克風";
+      $("noiseBtn").disabled=false;
+      $("micMsg").textContent="麥克風開著。接著按「量環境噪音」，然後保持安靜。";
+      loop();
+    }).catch(function(e){
+      $("micBtn").disabled=false;
+      $("micMsg").textContent = e.code==="insecure" ? "這個網址拿不到麥克風，請用 https 的網址開。"
+        : e.code==="unsupported" ? "這個瀏覽器不支援麥克風，請用 Chrome。"
+        : "麥克風被拒絕。點網址列左邊的圖示 → 權限 → 允許麥克風，再按一次。";
+    });
+  }
+  function micOff(){
+    cancelAnimationFrame(raf);
+    MP.pitch.releaseMic(mic); mic=null; pending=null; noiseJob=null;
+    if(lock){ lock.release(); lock=null; }
+    $("micBtn").textContent="開啟麥克風"; $("noiseBtn").disabled=true;
+    $("level").style.width="0"; $("micMsg").textContent="麥克風已關閉。";
+  }
+
+  function loop(){
+    if(!mic) return;
+    raf=requestAnimationFrame(loop);
+    var now=mic.ctx.currentTime;
+    mic.analyser.getFloatTimeDomainData(mic.buf);
+    var rms=rmsTail(mic.buf);
+    $("level").style.width=Math.min(100,Math.sqrt(rms)*180)+"%";
+
+    if(noiseJob){
+      mic.analyser.getFloatFrequencyData(freq);
+      for(var i=0;i<freq.length;i++){
+        var v=isFinite(freq[i])?freq[i]:-160;
+        noiseJob.sum[i]+=Math.pow(10,v/10);
+      }
+      noiseJob.n++; noiseJob.rms+=rms;
+      if(now>=noiseJob.end){
+        noiseDb=Array.prototype.map.call(noiseJob.sum,function(p){ return 10*Math.log10(p/noiseJob.n+1e-16); });
+        noiseRms=noiseJob.rms/noiseJob.n; noiseJob=null; newOnset();
+        $("micMsg").textContent="噪音量好了"+(noiseRms>0.02?"（偏吵，建議換安靜的地方再量一次）":"")+"。可以開始彈了。";
+      }
+      return;
+    }
+
+    if(pending){ capture(now, rms); return; }
+    var hit=onset.feed(rms,now);
+    if(hit && now>deadUntil && list().length<need()){
+      /* 略過撥弦／敲鍵的雜音。分析窗約 0.34 秒，所以 0.42 秒後讀到的是起音之後的聲音 */
+      pending={ at:[now+0.42, now+0.48, now+0.54], frames:[], pcs:[], rms:rms,
+                group:S.group, phase:S.phase, chord:S.chord };
+      $("heard").className="heard"; $("heard").textContent="聽…";
+    }
+  }
+
+  function capture(now, rms){
+    if(now<pending.at[pending.frames.length]) return;
+    mic.analyser.getFloatFrequencyData(freq);
+    pending.frames.push(MP.chroma.semitones(freq, mic.ctx.sampleRate, noiseDb));
+    if(GROUPS[pending.group].single){
+      var d=MP.pitch.detect(mic.buf.subarray(mic.buf.length-4096), mic.ctx.sampleRate, {minRms:0.005});
+      if(d.freq) pending.pcs.push(((Math.round(MP.pitch.ftom(d.freq))%12)+12)%12);
+    }
+    if(pending.frames.length<3) return;
+
+    var semi=pending.frames[0].map(function(_,i){
+      return +((pending.frames[0][i]+pending.frames[1][i]+pending.frames[2][i])/3).toPrecision(4);
+    });
+    var p=pending; pending=null; deadUntil=now+0.35;
+    if(!semi.some(function(x){ return x>0; })){ $("heard").textContent="聲音太小，再彈一次"; return; }
+
+    var sample={ semi:semi, rms:+p.rms.toFixed(4) };
+    if(GROUPS[p.group].single){
+      var tally={}, top=null;
+      p.pcs.forEach(function(x){ tally[x]=(tally[x]||0)+1; if(top===null||tally[x]>tally[top]) top=x; });
+      sample.pc=top;
+    }
+    var bag=data[p.group][p.phase];
+    (bag[p.chord]=bag[p.chord]||[]).push(sample);
+    save(); feedback(p, sample); paint();
+  }
+
+  function feedback(p, sample){
+    var el=$("heard");
+    if(p.phase==="cal" && !GROUPS[p.group].single){ el.className="heard ok"; el.textContent="收到"; }
+    else{
+      var t=GROUPS[p.group].single ? null : (personal(p.group)||theory(p.group));
+      var r=judgeFn(p.group,t)(sample,p.chord);
+      el.className="heard "+(r.accept?"ok":"bad");
+      el.textContent=r.accept?"✓ 是 "+p.chord:"✕ 不像 "+p.chord+"（比較像 "+r.best+"）";
+    }
+    if(navigator.vibrate) navigator.vibrate(30);
+    if(data[p.group][p.phase][p.chord].length>=need()) advance();
+  }
+
+  /* 這個和弦彈滿了就換下一個還沒滿的 */
+  function advance(){
+    var bag=data[S.group][S.phase];
+    var next=NAMES.filter(function(n){ return (bag[n]||[]).length<need(); })[0];
+    if(next){ $("heard").textContent+="　→ 換 "+next; S.chord=next; return; }
+    if(S.phase==="cal"){ $("heard").textContent="校正完成，接著做正式測試"; S.phase="test"; S.chord="G"; }
+    else $("heard").textContent="這個項目測完了，往下看結果";
+  }
+
+  /* ---------- 畫面 ---------- */
+
+  function el(tag,text,cls){
+    var e=document.createElement(tag);
+    if(text!==undefined) e.textContent=text;
+    if(cls) e.className=cls;
+    return e;
+  }
+  function pct(x){ return x===null?"—":Math.round(x*100)+"%"; }
+
+  function results(group){
+    var out=[];
+    if(GROUPS[group].single) out.push({ name:"音名判斷", t:null });
+    else{
+      var mine=personal(group);
+      if(mine) out.push({ name:"個人樣板（正式採用）", t:mine });
+      out.push({ name:"理論樣板（參考）", t:theory(group) });
+    }
+    out.forEach(function(o){ o.r=MP.chroma.evaluate(data[group].test,NAMES,judgeFn(group,o.t)); });
+    return out;
+  }
+
+  function paintResult(){
+    var box=$("result"); box.textContent="";
+    var total=NAMES.reduce(function(a,n){ return a+(data[S.group].test[n]||[]).length; },0);
+    if(!total){ box.appendChild(el("p","做完正式測試後會顯示在這裡。")); return; }
+    results(S.group).forEach(function(o){
+      box.appendChild(el("h2",o.name));
+      var t=el("table"), h=el("tr");
+      ["和弦","下數","正確率","誤判率"].forEach(function(x){ h.appendChild(el("th",x)); });
+      t.appendChild(h);
+      NAMES.forEach(function(n){
+        var c=o.r.chords[n], tr=el("tr");
+        tr.appendChild(el("td",n)); tr.appendChild(el("td",String(c.n)));
+        tr.appendChild(el("td",pct(c.correct), c.correct===null?"":c.correct>=0.85?"ok":"bad"));
+        tr.appendChild(el("td",pct(c.falseAccept), c.falseAccept===null?"":c.falseAccept<0.15?"ok":"bad"));
+        t.appendChild(tr);
+      });
+      var all=el("tr");
+      ["全部",String(total),pct(o.r.correct),pct(o.r.falseAccept)].forEach(function(x){ all.appendChild(el("td",x)); });
+      t.appendChild(all); box.appendChild(t);
+      var done=NAMES.every(function(n){ return o.r.chords[n].n>=TEST_N; });
+      var ok=MP.chroma.passes(o.r,NAMES,TEST_N);
+      box.appendChild(el("p", !done?"還沒彈滿 20 下，先不判定。":ok?"✓ 通過":"✕ 未通過", done?(ok?"ok":"bad"):""));
+      NAMES.forEach(function(n){
+        var c=o.r.confusion[n], keys=Object.keys(c);
+        if(keys.length) box.appendChild(el("p","彈 "+n+" 時最像："+keys.map(function(k){ return k+"×"+c[k]; }).join("、")));
+      });
+    });
+  }
+
+  function summaryText(){
+    var out=["麥克風測試結果 "+MP.store.today()];
+    Object.keys(GROUPS).forEach(function(g){
+      var total=NAMES.reduce(function(a,n){ return a+(data[g].test[n]||[]).length; },0);
+      if(!total) return;
+      results(g).forEach(function(o){
+        out.push(GROUPS[g].label+"／"+o.name+"："+NAMES.map(function(n){
+          var c=o.r.chords[n];
+          return n+" 正確"+pct(c.correct)+" 誤判"+pct(c.falseAccept)+"（"+c.n+"下）";
+        }).join("；"));
+      });
+    });
+    return out.join("\n");
+  }
+
+  function paint(){
+    var g=GROUPS[S.group];
+    if(g.single) S.phase="test";
+    Array.prototype.forEach.call($("groups").children,function(b){ b.setAttribute("aria-pressed",String(b.dataset.v===S.group)); });
+    $("groupNote").textContent=g.note;
+    $("calBtn").setAttribute("aria-pressed",String(S.phase==="cal"));
+    $("testBtn").setAttribute("aria-pressed",String(S.phase==="test"));
+    $("calBtn").disabled=!!g.single;
+    $("chord").textContent=S.chord;
+    $("count").textContent=(data[S.group][S.phase][S.chord]||[]).length+" / "+need()+
+      (g.show?"　"+g.notes(S.chord).map(noteName).join(" "):"");
+    Array.prototype.forEach.call($("chordPick").children,function(b){
+      var n=b.dataset.v;
+      b.textContent=n+" "+(data[S.group][S.phase][n]||[]).length;
+      b.setAttribute("aria-pressed",String(n===S.chord));
+    });
+    paintResult();
+    $("summary").value=summaryText();
+  }
+
+  function pickButton(box,value,label,fn){
+    var b=el("button",label); b.type="button"; b.dataset.v=value;
+    b.addEventListener("click",fn); box.appendChild(b);
+  }
+  Object.keys(GROUPS).forEach(function(k){
+    pickButton($("groups"),k,GROUPS[k].label,function(){
+      S.group=k; S.phase="cal"; S.chord="G"; pending=null; $("heard").textContent=""; paint();
+    });
+  });
+  NAMES.forEach(function(n){
+    pickButton($("chordPick"),n,n,function(){ S.chord=n; pending=null; $("heard").textContent=""; paint(); });
+  });
+
+  $("micBtn").addEventListener("click",function(){ mic?micOff():micOn(); });
+  $("noiseBtn").addEventListener("click",function(){
+    if(!mic) return;
+    pending=null;
+    noiseJob={ sum:new Float64Array(freq.length), n:0, rms:0, end:mic.ctx.currentTime+3 };
+    $("micMsg").textContent="量噪音中，請安靜 3 秒…";
+  });
+  $("calBtn").addEventListener("click",function(){ S.phase="cal"; pending=null; paint(); });
+  $("testBtn").addEventListener("click",function(){ S.phase="test"; pending=null; paint(); });
+  $("undoBtn").addEventListener("click",function(){ list().pop(); save(); $("heard").textContent="已刪掉一下"; paint(); });
+  $("redoBtn").addEventListener("click",function(){
+    if(!confirm("清掉 "+S.chord+" 這一輪的紀錄？")) return;
+    data[S.group][S.phase][S.chord]=[]; save(); $("heard").textContent=""; paint();
+  });
+  $("clearBtn").addEventListener("click",function(){
+    if(!confirm("清掉「"+GROUPS[S.group].label+"」的全部測試資料？")) return;
+    data[S.group]={ cal:{}, test:{} }; S.phase="cal"; S.chord="G"; save(); paint();
+  });
+  $("dlBtn").addEventListener("click",function(){
+    MP.store.download("mic-test-"+MP.store.today()+".json", JSON.stringify({
+      version:1, date:MP.store.today(), sampleRate: mic?mic.ctx.sampleRate:null,
+      noiseRms:noiseRms, lo:MP.chroma.LO, summary:summaryText(), data:data
+    }));
+  });
+  $("copyBtn").addEventListener("click",function(){
+    var t=$("summary"); t.select();
+    if(navigator.clipboard) navigator.clipboard.writeText(t.value).then(function(){ $("copyBtn").textContent="已複製"; })
+      .catch(function(){ $("copyBtn").textContent="請長按文字框複製"; });
+  });
+
+  document.addEventListener("visibilitychange",function(){
+    pending=null; noiseJob=null;
+    if(!document.hidden && mic){ mic.ctx.resume(); wake(); newOnset(); }
+  });
+
+  /* ---------- ？ 教學 ---------- */
+  var TOUR=[
+    ["group","先選要測什麼。吉他、鋼琴原位、鋼琴轉位要分開測。"],
+    ["mic","開麥克風，允許權限，再量 3 秒環境噪音。"],
+    ["record","先做校正（每個和弦 5 下），再做正式測試（每個 20 下）。彈一下、止音、停一秒。"],
+    ["undo","不小心被雜音算到一下，按「刪掉上一下」。"],
+    ["result","這裡看每個和弦的正確率與誤判率。"],
+    ["export","測完按「下載結果檔」，把檔案傳回給 Claude。"]
+  ];
+  var tourBox=null, tourAt=0, tourEl=null;
+  function tourEnd(){
+    if(tourEl) tourEl.classList.remove("tour-on");
+    if(tourBox) tourBox.remove();
+    tourBox=tourEl=null;
+  }
+  function tourShow(i){
+    tourEnd();
+    if(i>=TOUR.length) return;
+    tourAt=i;
+    tourEl=document.querySelector('[data-tour="'+TOUR[i][0]+'"]');
+    tourEl.classList.add("tour-on");
+    tourEl.scrollIntoView({block:"start"});
+    tourBox=el("div",undefined,"tour-box");
+    tourBox.appendChild(el("p",(i+1)+" / "+TOUR.length+"　"+TOUR[i][1]));
+    var row=el("div",undefined,"row");
+    var n=el("button",i===TOUR.length-1?"完成":"下一步"); n.addEventListener("click",function(){ tourShow(tourAt+1); });
+    var x=el("button","關閉"); x.addEventListener("click",tourEnd);
+    row.appendChild(n); row.appendChild(x); tourBox.appendChild(row);
+    document.body.appendChild(tourBox);
+  }
+  $("help").addEventListener("click",function(){ tourShow(0); });
+
+  paint();
+  if(MP.store.available()) MP.store.get(KEY).then(function(v){
+    if(v) Object.keys(GROUPS).forEach(function(g){ if(v[g]) data[g]=v[g]; });
+    paint();
+  }).catch(function(){});
+})();
+</script>
+</body>
+</html>

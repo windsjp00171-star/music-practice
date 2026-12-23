@@ -64,6 +64,13 @@
     "Bb":  { adv:true,  root:10, q:"maj" }
   };
 
+  /* 敬拜伴奏練習用的右手把位（MIDI）。inversion 那組是為了換和弦時手移最少。 */
+  var PIANO_PRACTICE = {
+    root:      { "G":[55,59,62], "C":[48,52,55], "D":[50,54,57], "Em":[52,55,59] },
+    inversion: { "G":[55,59,62], "C":[55,60,64], "D":[57,62,66], "Em":[55,59,64] },
+    bass:      { "G":43, "C":48, "D":50, "Em":52 }
+  };
+
   var TRIAD_INTERVALS = { maj:[0,4,7], min:[0,3,7] };
 
   function triad(root, q){
@@ -121,6 +128,7 @@
     STRING_NAMES: STRING_NAMES,
     GUITAR_SHAPES: GUITAR_SHAPES,
     PIANO_CHORDS: PIANO_CHORDS,
+    PIANO_PRACTICE: PIANO_PRACTICE,
     TRIAD_INTERVALS: TRIAD_INTERVALS,
     triad: triad,
     leftHand: leftHand,
