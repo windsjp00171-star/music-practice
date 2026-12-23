@@ -24,6 +24,7 @@
   .chord{ font-family:"Archivo",system-ui,sans-serif; font-weight:800; font-size:104px; line-height:1.1; text-align:center; }
   .count{ font-size:28px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
   .heard{ font-size:22px; text-align:center; min-height:1.8em; }
+  .how{ font-size:19px; line-height:1.8; text-align:center; }
   .ok{ color:var(--good); } .bad{ color:var(--bad); }
   .level{ height:10px; background:var(--ink-3); border-radius:5px; overflow:hidden; margin-top:10px; }
   .level span{ display:block; height:100%; width:0; background:var(--amber); }
@@ -65,6 +66,7 @@
     </div>
     <div class="chord" id="chord">G</div>
     <div class="count" id="count">0 / 5</div>
+    <div class="how" id="how" data-tour="how"></div>
     <div class="heard" id="heard" aria-live="polite"></div>
     <div class="row" id="chordPick"></div>
     <div class="row" data-tour="undo">
@@ -278,7 +280,12 @@
 
   function feedback(p, sample){
     var el=$("heard");
-    if(p.phase==="cal" && !GROUPS[p.group].single){ el.className="heard ok"; el.textContent="收到"; }
+    if(p.phase==="cal" && !GROUPS[p.group].single){
+      /* 校正時拿理論樣板把關：按錯的聲音會變成個人樣板，之後全部判錯 */
+      var c=judgeFn(p.group,theory(p.group))(sample,p.chord);
+      el.className="heard "+(c.accept?"ok":"bad");
+      el.textContent=c.accept?"收到":"收到，但聽起來不像 "+p.chord+"（比較像 "+c.best+"）。先對一下按法，按錯就按「刪掉上一下」";
+    }
     else{
       var t=GROUPS[p.group].single ? null : (personal(p.group)||theory(p.group));
       var r=judgeFn(p.group,t)(sample,p.chord);
@@ -294,7 +301,8 @@
     var bag=data[S.group][S.phase];
     var next=NAMES.filter(function(n){ return (bag[n]||[]).length<need(); })[0];
     if(next){ $("heard").textContent+="　→ 換 "+next; S.chord=next; return; }
-    if(S.phase==="cal"){ $("heard").textContent="校正完成，接著做正式測試"; S.phase="test"; S.chord="G"; }
+    if(S.phase==="cal"){ $("heard").textContent="校正完成，接著做正式測試"; S.phase="test";
+      S.chord=NAMES.filter(function(n){ return (data[S.group].test[n]||[]).length<TEST_N; })[0]||"G"; }
     else $("heard").textContent="這個項目測完了，往下看結果";
   }
 
@@ -373,6 +381,7 @@
     $("testBtn").setAttribute("aria-pressed",String(S.phase==="test"));
     $("calBtn").disabled=!!g.single;
     $("chord").textContent=S.chord;
+    paintHow();
     $("count").textContent=(data[S.group][S.phase][S.chord]||[]).length+" / "+need()+
       (g.show?"　"+g.notes(S.chord).map(noteName).join(" "):"");
     Array.prototype.forEach.call($("chordPick").children,function(b){
@@ -382,6 +391,15 @@
     });
     paintResult();
     $("summary").value=summaryText();
+  }
+
+  /* 吉他按法；鋼琴的音名已經寫在次數旁邊 */
+  function paintHow(){
+    var box=$("how"); box.textContent="";
+    if(S.group!=="guitar") return;
+    var x=MP.chords.describe(MP.chords.GUITAR_SHAPES[S.chord]);
+    x.press.forEach(function(f){ box.appendChild(el("div",f.name+"：第 "+f.string+" 弦，第 "+f.fret+" 格")); });
+    box.appendChild(el("div",x.mute.length?"不要刷到第 "+x.mute.join("、")+" 弦":"六條弦全部都刷"));
   }
 
   function pickButton(box,value,label,fn){
@@ -437,6 +455,7 @@
     ["group","先選要測什麼。吉他、鋼琴原位、鋼琴轉位要分開測。"],
     ["mic","開麥克風，允許權限，再量 3 秒環境噪音。"],
     ["record","先做校正（每個和弦 5 下），再做正式測試（每個 20 下）。彈一下、止音、停一秒。"],
+    ["how","吉他照這裡按，按好再刷。"],
     ["undo","不小心被雜音算到一下，按「刪掉上一下」。"],
     ["result","這裡看每個和弦的正確率與誤判率。"],
     ["export","測完按「下載結果檔」，把檔案傳回給 Claude。"]
