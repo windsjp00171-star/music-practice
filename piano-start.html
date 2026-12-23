@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鋼琴入門</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121A18">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/lesson.css">
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>鋼琴入門</h1><button id="help" type="button">？ 教學</button></header>
+  <div class="progress" id="progress"></div>
+  <div class="card" id="card" data-tour="card"></div>
+  <div class="row nav" data-tour="nav">
+    <button id="prev" type="button">上一步</button>
+    <button id="next" class="main" type="button">下一步</button>
+  </div>
+</div>
+
+<script src="shared/chords.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/tour.js"></script>
+<script src="shared/lesson.js"></script>
+<script>
+(function(){
+  "use strict";
+  if(!window.MP||!MP.chords||!MP.audio||!MP.lesson){ document.body.textContent="共用檔案載入失敗，請重新整理。"; return; }
+  var L=MP.lesson, el=L.el, text=L.text;
+  var P=MP.chords.PIANO_PRACTICE;
+  var MIDDLE=60, BLACK=[1,3,6,8,10];
+  var LETTER=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+  /* 只用看黑鍵就找得到的說法 */
+  var SPOT={ 0:"兩顆黑鍵左邊的白鍵", 2:"兩顆黑鍵中間的白鍵", 4:"兩顆黑鍵右邊的白鍵",
+             6:"三顆黑鍵最左邊那顆黑鍵", 7:"三顆黑鍵第 1、2 顆中間的白鍵",
+             9:"三顆黑鍵第 2、3 顆中間的白鍵", 11:"三顆黑鍵右邊的白鍵" };
+
+  function whites(a,b){
+    var n=0;
+    for(var m=a+1;m<=b;m++) if(BLACK.indexOf(m%12)<0) n++;
+    return n;
+  }
+  function where(m){
+    var name=LETTER[m%12];
+    if(m===MIDDLE) return "中央 C";
+    var side=m<MIDDLE?"左":"右";
+    if(BLACK.indexOf(m%12)>=0) return name+"：中央 C "+side+"邊的黑鍵（"+SPOT[m%12]+"）";
+    var n=m<MIDDLE?whites(m,MIDDLE):whites(MIDDLE,m);
+    return name+"：中央 C "+side+"邊第 "+n+" 個白鍵";
+  }
+
+  var ctx=null;
+  function play(notes){
+    if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+    notes.forEach(function(m){
+      MP.audio.playNote("piano",ctx,ctx.destination,440*Math.pow(2,(m-69)/12),ctx.currentTime+0.05,2);
+    });
+  }
+
+  /* 鍵盤圖：G2 到 B4。橘色是右手，綠色是左手，數字是手指。 */
+  function keyboard(right,left){
+    var NS="http://www.w3.org/2000/svg", LO=43, HI=71, W=20, H=110;
+    var svg=document.createElementNS(NS,"svg");
+    svg.setAttribute("viewBox","0 0 "+(17*W)+" "+(H+18));
+    svg.setAttribute("width","100%");
+    svg.setAttribute("role","img");
+    svg.setAttribute("aria-label","鍵盤位置圖");
+    function add(tag,a,t){
+      var e=document.createElementNS(NS,tag);
+      for(var k in a) e.setAttribute(k,a[k]);
+      if(t) e.textContent=t;
+      svg.appendChild(e);
+    }
+    var fingers={};
+    (right||[]).forEach(function(m,i){ fingers[m]=["var(--amber)",[1,3,5][i]]; });
+    if(left!==undefined) fingers[left]=["var(--good)",5];
+    var x=0, pos={};
+    for(var m=LO;m<=HI;m++){
+      if(BLACK.indexOf(m%12)<0){ pos[m]=x; x+=W; } else pos[m]=x-6;
+    }
+    [false,true].forEach(function(black){
+      for(var m=LO;m<=HI;m++){
+        if((BLACK.indexOf(m%12)>=0)!==black) continue;
+        var f=fingers[m], w=black?12:W, h=black?68:H;
+        add("rect",{ x:pos[m], y:0, width:w, height:h, rx:2,
+          style:"fill:"+(f?f[0]:black?"#111":"#F2EFE6")+";stroke:#111" });
+        if(f) add("text",{ x:pos[m]+w/2, y:h-8, "text-anchor":"middle",
+          style:"fill:#111;font:700 13px sans-serif" },f[1]);
+      }
+    });
+    add("text",{ x:pos[MIDDLE]+W/2, y:H+14, "text-anchor":"middle",
+      style:"fill:var(--paper);font:12px sans-serif" },"中央C");
+    return svg;
+  }
+
+  function sound(box,label,notes){
+    box.appendChild(L.button(label,function(){ play(notes); }));
+  }
+
+  function chord(name,intro){
+    return { title:"和弦 "+name, draw:function(box){
+      var right=P.root[name], left=P.bass[name];
+      box.appendChild(el("p",intro));
+      box.appendChild(keyboard(right,left));
+      box.appendChild(el("h3","1. 右手：三根手指"));
+      ["拇指","中指","小指"].forEach(function(f,i){ L.press(box,f,where(right[i])); });
+      box.appendChild(el("h3","2. 一顆一顆彈，再一起彈"));
+      var row=el("div",undefined,"row");
+      right.forEach(function(m){ sound(row,"聽 "+LETTER[m%12],[m]); });
+      sound(row,"聽整個和弦",right);
+      box.appendChild(row);
+      box.appendChild(el("h3","3. 手拿起來再放回去，重複 10 次"));
+      box.appendChild(el("p","三顆要同時下去、一樣大聲。食指和無名指放鬆懸著。"));
+      box.appendChild(el("h3","4. 左手加低音"));
+      L.press(box,"左手小指",where(left));
+      var row2=el("div",undefined,"row");
+      sound(row2,"聽左右手一起",right.concat(left));
+      box.appendChild(row2);
+      box.appendChild(el("p","先把右手彈熟，再加左手。","tip"));
+    } };
+  }
+
+  var STEPS=[
+    text("坐好",[
+      "坐椅子前半段，正對鍵盤中間。",
+      "手肘大約和鍵盤一樣高或高一點。",
+      "肩膀放鬆，手腕平平的，不要塌下去。"
+    ]),
+    text("手型和手指",[
+      "手指自然彎曲，像手裡握著一顆小球，用指尖彈。",
+      "手指編號兩手一樣：拇指 1、食指 2、中指 3、無名指 4、小指 5。",
+      "指甲剪短。彈的時候讓手的重量落下去，不用硬敲。"
+    ]),
+    { title:"找到中央 C", draw:function(box){
+      L.bullets(box,[
+        "黑鍵是兩顆一組、三顆一組，輪流排下去。",
+        "任何兩顆黑鍵左邊的白鍵就是 C。",
+        "最靠近鋼琴正中間的那個 C，叫中央 C。"
+      ]);
+      box.appendChild(keyboard([],undefined));
+      sound(box,"聽中央 C",[MIDDLE]);
+      box.appendChild(el("p","之後每顆鍵都從中央 C 往左、往右數白鍵。","tip"));
+    } },
+    chord("C","最好找的一個，全部是白鍵。"),
+    chord("G","右手往左移到中央 C 左邊。"),
+    chord("D","中指彈的是黑鍵，手可以稍微往琴裡面伸。"),
+    chord("Em","跟 C 很像，手整個往右移兩個白鍵。"),
+    text("練換和弦：G → D → Em → C",[
+      "只用右手。彈 G，數 1、2、3、4，換 D。",
+      "照 G、D、Em、C 的順序繞圈。",
+      "拿起手之前先看好下一個和弦的拇指位置。",
+      "繞 5 圈不停下來之後，再加左手低音。"
+    ],"這裡教的是最基本的原位，手要移動比較多。之後會學轉位，移動會少很多。")
+  ];
+
+  L.start(STEPS);
+})();
+</script>
+</body>
+</html>
