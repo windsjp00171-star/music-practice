@@ -391,7 +391,8 @@
     }
 
     // 掉落塊（含下一輪循環）
-    for(var rep=0; rep<2; rep++){
+    var first=Math.max(0,Math.floor(t/loopSec)), last=Math.floor((t+leadSec())/loopSec);
+    for(var rep=first; rep<=last; rep++){
       x.e.forEach(function(e){
         var et=e.b*sp+rep*loopSec;
         var top=HIT-(et+e.d*sp-t)*P, bot=HIT-(et-t)*P;
@@ -424,7 +425,6 @@
     g.beginPath(); g.moveTo(0,HIT); g.lineTo(W,HIT); g.stroke();
 
     drawKeyboard(t, sp, loopSec);
-    if(S.running) raf=requestAnimationFrame(function(){ draw(ctx.currentTime-0); });
   }
 
   /* 圓角矩形跟樂器無關，放在 shared/clock.js。
