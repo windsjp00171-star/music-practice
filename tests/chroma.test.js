@@ -76,3 +76,11 @@ test("過關要每個和弦各自達標且彈滿", () => {
   assert.ok(!C.passes(mk(0.9, 0.15, 20), ["A"], 20));
   assert.ok(!C.passes(mk(1, 0, 19), ["A"], 20));
 });
+
+test("只有一個音名的雜音不算一下，和弦才算", () => {
+  const C = globalThis.MP.chroma;
+  const semi = midis => Array.from({ length: C.HI - C.LO + 1 }, (_, i) => midis.includes(i + C.LO) ? 0.01 : 0);
+  assert.strictEqual(C.hasChord(semi([])), false);
+  assert.strictEqual(C.hasChord(semi([45])), false);
+  assert.strictEqual(C.hasChord(semi([43, 47, 50])), true);
+});
