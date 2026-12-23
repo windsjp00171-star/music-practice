@@ -100,6 +100,13 @@
   textarea::placeholder{ color:#5C6A66; }
   textarea:focus{ outline:2px solid var(--amber); outline-offset:1px; }
 
+  .steps{ width:100%; }
+  .steps .press{ font-size:21px; line-height:1.6; padding:10px 0; border-bottom:1px solid var(--line); }
+  .steps .press b{ display:inline-block; min-width:4.2em; color:var(--amber); }
+  .steps .other{ font-size:16px; line-height:1.7; margin-top:10px; }
+  .steps .hint{ font-size:12.5px; color:var(--dim); line-height:1.7; margin-top:12px; }
+  .helpbtn{ min-height:44px; padding:8px 14px; border-radius:9px; border:1px solid var(--line);
+            background:var(--ink-3); color:var(--paper); font-family:inherit; cursor:pointer; }
   .status{ font-size:11.5px; color:var(--dim); margin-top:14px; display:block; }
 </style>
 <link rel="stylesheet" href="shared/skin.css">
@@ -110,16 +117,17 @@
   <a class="mp-back" href="index.html">← 全部模組</a>
 
   <header>
-    <h1>指法圖</h1>
+    <h1>和弦按法</h1>
+    <button class="helpbtn" id="help" type="button">？ 教學</button>
     <span class="hint">● = 進階，這個月先不碰</span>
   </header>
 
-  <div class="seg" id="inst">
+  <div class="seg" id="inst" data-tour="inst">
     <button type="button" data-v="guitar" aria-pressed="true">木吉他</button>
     <button type="button" data-v="piano"  aria-pressed="false">鋼琴</button>
   </div>
 
-  <div class="pool" id="pool"></div>
+  <div class="pool" id="pool" data-tour="pool"></div>
   <div class="card" id="card"></div>
   <span class="status" id="status"></span>
 
@@ -127,6 +135,7 @@
 
 <script src="shared/chords.js"></script>
 <script src="shared/store.js"></script>
+<script src="shared/tour.js"></script>
 <script>
 (function(){
   "use strict";
@@ -167,65 +176,29 @@
     return e;
   }
 
-  /* ---------- 吉他指板 ---------- */
+  /* ---------- 吉他按法（文字） ---------- */
 
-  function fretboard(d){
-    var W=196, SP=32, X0=18, Y0=46, FH=38, NF=4;
-    var svg = mk("svg",{ viewBox:"0 0 "+W+" "+(Y0+FH*NF+14), width:W, height:Y0+FH*NF+14 });
-
-    // 上弦枕
-    svg.appendChild(mk("rect",{ x:X0-2, y:Y0-5, width:SP*5+4, height:5,
-      fill:"var(--paper)", rx:1 }));
-
-    // 品格線
-    for(var f=1; f<=NF; f++){
-      svg.appendChild(mk("line",{ x1:X0, y1:Y0+FH*f, x2:X0+SP*5, y2:Y0+FH*f,
-        stroke:"var(--line)", "stroke-width":1.5 }));
+  function steps(d){
+    var x = MP.chords.describe(d);
+    var box = document.createElement("div");
+    box.className = "steps";
+    box.setAttribute("data-tour", "steps");
+    function line(cls, main, text){
+      var p = document.createElement("p");
+      p.className = cls;
+      if(main){ var b = document.createElement("b"); b.textContent = main; p.appendChild(b); }
+      p.appendChild(document.createTextNode(text));
+      box.appendChild(p);
     }
-    // 弦
-    for(var s=0; s<6; s++){
-      svg.appendChild(mk("line",{ x1:X0+SP*s, y1:Y0, x2:X0+SP*s, y2:Y0+FH*NF,
-        stroke:"var(--line)", "stroke-width":1.5 }));
-    }
-
-    // 空弦 / 悶弦記號
-    d.frets.forEach(function(fr, s){
-      var x = X0+SP*s, y = Y0-16;
-      if(fr === null){
-        var g = mk("g",{ stroke:"var(--dim)", "stroke-width":1.8, "stroke-linecap":"round" });
-        g.appendChild(mk("line",{ x1:x-5, y1:y-5, x2:x+5, y2:y+5 }));
-        g.appendChild(mk("line",{ x1:x+5, y1:y-5, x2:x-5, y2:y+5 }));
-        svg.appendChild(g);
-      } else if(fr === 0){
-        svg.appendChild(mk("circle",{ cx:x, cy:y, r:5.5,
-          fill:"none", stroke:"var(--paper)", "stroke-width":1.8 }));
-      }
+    x.press.forEach(function(f){
+      line("press", f.name, f.barre
+        ? "橫壓第 " + f.fret + " 格，從第 " + f.string + " 弦到第 " + f.toString + " 弦"
+        : "按第 " + f.string + " 弦，第 " + f.fret + " 格");
     });
-
-    // 封閉
-    if(d.barre){
-      var b = d.barre;
-      svg.appendChild(mk("rect",{
-        x: X0+SP*b.from-9, y: Y0+FH*(b.fret-1)+FH/2-9,
-        width: SP*(b.to-b.from)+18, height:18, rx:9, fill:"var(--paper)" }));
-    }
-
-    // 按點
-    d.frets.forEach(function(fr, s){
-      if(!fr) return;
-      var inBarre = d.barre && s >= d.barre.from && s <= d.barre.to && fr === d.barre.fret;
-      var cx = X0+SP*s, cy = Y0+FH*(fr-1)+FH/2;
-      if(!inBarre){
-        svg.appendChild(mk("circle",{ cx:cx, cy:cy, r:9.5, fill:"var(--paper)" }));
-      }
-      var t = mk("text",{ x:cx, y:cy+4, "text-anchor":"middle",
-        "font-family":"Archivo, sans-serif", "font-size":11, "font-weight":700,
-        fill:"var(--ink)" });
-      t.textContent = d.fingers[s];
-      svg.appendChild(t);
-    });
-
-    return svg;
+    if(x.open.length) line("other", "", "不用按、但要刷到：第 " + x.open.join("、") + " 弦");
+    line("other", "", x.mute.length ? "不要刷到：第 " + x.mute.join("、") + " 弦" : "六條弦全部都刷");
+    line("hint", "", "左手，拇指不按弦。第 6 弦最粗（抱琴時在最上面），第 1 弦最細。第 1 格最靠近琴頭。");
+    return box;
   }
 
   /* ---------- 鋼琴鍵盤 ---------- */
@@ -343,14 +316,7 @@
     box.className = "diagrams";
 
     if(inst === "guitar"){
-      var w = document.createElement("div");
-      w.className = "dwrap";
-      w.appendChild(fretboard(d));
-      var l = document.createElement("div");
-      l.className = "dlabel";
-      l.textContent = "1食 2中 3無名 4小指";
-      w.appendChild(l);
-      box.appendChild(w);
+      box.appendChild(steps(d));
     } else {
       /* 左手 */
       var lhRow = document.createElement("div");
@@ -404,6 +370,7 @@
 
     var nk = inst + ":" + name;
     var ta = document.createElement("textarea");
+    ta.setAttribute("data-tour", "note");
     ta.placeholder = "我按這個和弦卡在哪？後來怎麼解的？";
     ta.value = notes[nk] || "";
     ta.addEventListener("input", function(){ notes[nk] = ta.value; save(); });
@@ -420,6 +387,15 @@
 
   syncInst();
   load();
+
+  if(MP.tour) $("help").addEventListener("click", function(){
+    MP.tour([
+      ["inst", "先選木吉他或鋼琴。"],
+      ["pool", "點一個和弦。有黃點的是進階和弦，可以先不管。"],
+      ["steps", "吉他：照著一行一行把手指放上去。鋼琴看下面的鍵盤。"],
+      ["note", "按不好的地方可以自己寫下來，會自動儲存。"]
+    ]);
+  });
 })();
 </script>
 <script src="shared/sw-register.js"></script>

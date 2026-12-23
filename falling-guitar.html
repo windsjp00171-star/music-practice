@@ -339,7 +339,8 @@
     }
 
     var BW=Math.min(LW*0.72, 34);
-    for(var rep=0;rep<2;rep++){
+    var first=Math.max(0,Math.floor(t/loopSec)), last=Math.floor((t+leadSec())/loopSec);
+    for(var rep=first;rep<=last;rep++){
       x.e.forEach(function(e){
         var et=e.b*sp+rep*loopSec;
         var top=HIT-(et+e.d*sp-t)*P, bot=HIT-(et-t)*P;
@@ -401,11 +402,13 @@
     if(t0>ctx.currentTime) click(t0, index%4===0);
     if(S.demo!=="on") return;
     var x=X(), sp=spb(), loopSec=x.len*sp;
+    var cur=Math.max(0,Math.floor((ctx.currentTime-startT)/loopSec));
     x.e.forEach(function(e){
-      for(var rep=0;rep<3;rep++){
+      for(var rep=cur;rep<=cur+1;rep++){
         var et=startT+e.b*sp+rep*loopSec;
-        if(et>ctx.currentTime && et<ctx.currentTime+0.4 && !e._p_[rep]){
-          e._p_[rep]=true; playEv(e,et);
+        /* _p_ 記最後排過第幾輪，避免同一下排兩次 */
+        if(et>ctx.currentTime && et<ctx.currentTime+0.4 && e._p_!==rep){
+          e._p_=rep; playEv(e,et);
         }
       }
     });
@@ -473,7 +476,7 @@
     draw(ctx.currentTime);
     if(S.mic==="on") listen();
   }
-  function resetPlayed(){ X().e.forEach(function(e){ e._p_=[false,false,false]; }); }
+  function resetPlayed(){ X().e.forEach(function(e){ e._p_=-1; }); }
   function start(){
     A(); S.running=true;
     $("run").textContent="停止"; $("run").classList.add("on");
@@ -523,7 +526,7 @@
     sel.innerHTML="";
     var all=allEx();
     Object.keys(all).forEach(function(k){
-      all[k].e.forEach(function(e){ e._p_=[false,false,false]; });
+      all[k].e.forEach(function(e){ e._p_=-1; });
     });
     var g1=document.createElement("optgroup"); g1.label="內建練習";
     Object.keys(EX).forEach(function(k){

@@ -40,6 +40,7 @@ var SHELL = [
   "./shared/clock.js",
   "./shared/timing.js",
   "./shared/store.js",
+  "./shared/tour.js",
   "./shared/stages.js",
   "./shared/sw-register.js",
   "./manifest.json",

@@ -32,11 +32,6 @@
   .hidden{ display:none !important; }
   textarea{ width:100%; height:90px; margin-top:10px; background:var(--ink-3); color:var(--paper);
             border:1px solid var(--line); border-radius:8px; padding:8px; font-size:11px; }
-  .tour-on{ outline:3px solid var(--amber); outline-offset:3px; }
-  .tour-box{ position:fixed; left:12px; right:12px; bottom:12px; z-index:10; max-width:620px; margin:0 auto;
-             background:var(--paper); color:var(--ink); border-radius:12px; padding:14px; }
-  .tour-box p{ color:var(--ink); }
-  .tour-box button{ background:var(--ink); }
   .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
 </style>
 </head>
@@ -101,6 +96,7 @@
 <script src="shared/pitch.js"></script>
 <script src="shared/timing.js"></script>
 <script src="shared/chroma.js"></script>
+<script src="shared/tour.js"></script>
 <script>
 (function(){
   "use strict";
@@ -444,28 +440,7 @@
     ["result","這裡看每個和弦的正確率與誤判率。"],
     ["export","測完按「下載結果檔」，把檔案傳回給 Claude。"]
   ];
-  var tourBox=null, tourAt=0, tourEl=null;
-  function tourEnd(){
-    if(tourEl) tourEl.classList.remove("tour-on");
-    if(tourBox) tourBox.remove();
-    tourBox=tourEl=null;
-  }
-  function tourShow(i){
-    tourEnd();
-    if(i>=TOUR.length) return;
-    tourAt=i;
-    tourEl=document.querySelector('[data-tour="'+TOUR[i][0]+'"]');
-    tourEl.classList.add("tour-on");
-    tourEl.scrollIntoView({block:"start"});
-    tourBox=el("div",undefined,"tour-box");
-    tourBox.appendChild(el("p",(i+1)+" / "+TOUR.length+"　"+TOUR[i][1]));
-    var row=el("div",undefined,"row");
-    var n=el("button",i===TOUR.length-1?"完成":"下一步"); n.addEventListener("click",function(){ tourShow(tourAt+1); });
-    var x=el("button","關閉"); x.addEventListener("click",tourEnd);
-    row.appendChild(n); row.appendChild(x); tourBox.appendChild(row);
-    document.body.appendChild(tourBox);
-  }
-  $("help").addEventListener("click",function(){ tourShow(0); });
+  $("help").addEventListener("click",function(){ MP.tour(TOUR); });
 
   paint();
   if(MP.store.available()) MP.store.get(KEY).then(function(v){

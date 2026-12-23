@@ -123,6 +123,27 @@
     return out;
   }
 
+  var FINGER_NAMES = ["", "食指", "中指", "無名指", "小指"];
+
+  /* 指型 → 文字按法。弦的編號：最粗的是第 6 弦，最細的是第 1 弦。 */
+  function describe(shape){
+    var press = [], open = [], mute = [], b = shape.barre;
+    shape.frets.forEach(function(fr, i){
+      var no = 6 - i, finger = shape.fingers[i];
+      if(fr === null) mute.push(no);
+      else if(fr === 0) open.push(no);
+      else if(!(b && fr === b.fret && finger === b.finger)){
+        press.push({ finger:finger, name:FINGER_NAMES[finger], string:no, fret:fr });
+      }
+    });
+    if(b){
+      press.push({ finger:b.finger, name:FINGER_NAMES[b.finger], barre:true,
+                   string:6 - b.from, toString:6 - b.to, fret:b.fret });
+    }
+    press.sort(function(x, y){ return x.finger - y.finger; });
+    return { press:press, open:open, mute:mute };
+  }
+
   MP.chords = {
     GUITAR_TUNING: GUITAR_TUNING,
     STRING_NAMES: STRING_NAMES,
@@ -132,6 +153,7 @@
     TRIAD_INTERVALS: TRIAD_INTERVALS,
     triad: triad,
     leftHand: leftHand,
+    describe: describe,
     voicings: voicings,
     fingerPositions: fingerPositions,
     commonFingers: commonFingers
