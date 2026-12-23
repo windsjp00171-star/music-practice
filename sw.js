@@ -22,6 +22,7 @@ var SHELL = [
   "./",
   "./index.html",
   "./zero.html",
+  "./guitar-start.html",
   "./fingering.html",
   "./demo.html",
   "./chord-trainer.html",

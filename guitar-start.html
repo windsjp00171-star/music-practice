@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>吉他入門</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121A18">
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--ink); color:var(--paper); font-family:"Noto Sans TC",system-ui,sans-serif;
+        line-height:1.8; padding:0 14px 40px; }
+  .wrap{ max-width:620px; margin:0 auto; }
+  .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
+  header{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  h1{ font-size:21px; } h2{ font-size:24px; margin-bottom:12px; } h3{ font-size:17px; margin:20px 0 8px; }
+  button,.btn{ min-height:48px; padding:10px 16px; border-radius:9px; border:1px solid var(--line);
+          background:var(--ink-3); color:var(--paper); font-family:inherit; font-size:16px; cursor:pointer;
+          text-decoration:none; display:inline-block; }
+  button.main{ background:var(--amber); color:#241703; border-color:var(--amber); font-weight:700; }
+  button:disabled{ opacity:.35; cursor:default; }
+  .card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:12px; }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .nav{ justify-content:space-between; margin-top:14px; }
+  .nav button{ flex:1; }
+  .progress{ font-size:13px; color:var(--dim); margin-top:8px; }
+  li{ font-size:18px; margin:0 0 10px 1.3em; }
+  .press{ font-size:20px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .press b{ display:inline-block; min-width:4.2em; color:var(--amber); }
+  .tip{ font-size:15px; color:var(--dim); margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>吉他入門</h1><button id="help" type="button">？ 教學</button></header>
+  <div class="progress" id="progress"></div>
+  <div class="card" id="card" data-tour="card"></div>
+  <div class="row nav" data-tour="nav">
+    <button id="prev" type="button">上一步</button>
+    <button id="next" class="main" type="button">下一步</button>
+  </div>
+</div>
+
+<script src="shared/chords.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/tour.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){ return document.getElementById(id); };
+  if(!window.MP||!MP.chords||!MP.audio){ document.body.textContent="共用檔案載入失敗，請重新整理。"; return; }
+
+  function el(tag,text,cls){
+    var e=document.createElement(tag);
+    if(text!==undefined) e.textContent=text;
+    if(cls) e.className=cls;
+    return e;
+  }
+  function bullets(box,items){
+    var ul=el("ul");
+    items.forEach(function(t){ ul.appendChild(el("li",t)); });
+    box.appendChild(ul);
+  }
+
+  var ctx=null;
+  /* strings：弦編號 6～1 的陣列，一條接一條撥 */
+  function play(shape, strings){
+    if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+    strings.forEach(function(no,i){
+      var k=6-no, midi=MP.chords.GUITAR_TUNING[k]+shape.frets[k];
+      MP.audio.playNote("guitar",ctx,ctx.destination,440*Math.pow(2,(midi-69)/12),ctx.currentTime+0.05+i*0.04,2.5);
+    });
+  }
+
+  function text(title,items,tip,extra){
+    return { title:title, draw:function(box){
+      bullets(box,items);
+      if(tip) box.appendChild(el("p",tip,"tip"));
+      if(extra) extra(box);
+    } };
+  }
+
+  function chord(name,intro){
+    return { title:"和弦 "+name, draw:function(box){
+      var shape=MP.chords.GUITAR_SHAPES[name], x=MP.chords.describe(shape);
+      box.appendChild(el("p",intro));
+      box.appendChild(el("h3","1. 一根一根放上去"));
+      x.press.forEach(function(f){
+        var p=el("p",undefined,"press");
+        p.appendChild(el("b",f.name));
+        p.appendChild(document.createTextNode("第 "+f.string+" 弦，第 "+f.fret+" 格"));
+        box.appendChild(p);
+      });
+      box.appendChild(el("p",x.mute.length?"第 "+x.mute.join("、")+" 弦不要刷。":"六條弦全部都刷。","tip"));
+      box.appendChild(el("h3","2. 一條一條撥，確認有聲音"));
+      box.appendChild(el("p","先按下面的鈕聽正確的聲音，再撥你的琴同一條弦。","tip"));
+      var row=el("div",undefined,"row"), all=[];
+      for(var no=6;no>=1;no--){
+        if(shape.frets[6-no]===null) continue;
+        all.push(no);
+        (function(n){
+          var b=el("button","第 "+n+" 弦"); b.type="button";
+          b.addEventListener("click",function(){ play(shape,[n]); });
+          row.appendChild(b);
+        })(no);
+      }
+      box.appendChild(row);
+      box.appendChild(el("h3","3. 整個刷一下"));
+      var s=el("button","聽整個和弦"); s.type="button";
+      s.addEventListener("click",function(){ play(shape,all); });
+      box.appendChild(s);
+      box.appendChild(el("h3","4. 放開再按，重複 10 次"));
+      box.appendChild(el("p","手整個拿起來，再按回原位。慢慢來，按對比按快重要。"));
+      box.appendChild(el("h3","聲音怪怪的？"));
+      bullets(box,[
+        "悶悶的：手指挪到靠近這一格右邊的銅條（靠音箱那側），用指尖垂直壓。",
+        "某一條沒聲音：多半是旁邊的手指碰到它，把手指拱高。",
+        "有滋滋聲：按得不夠緊，或離銅條太遠。"
+      ]);
+    } };
+  }
+
+  var STEPS=[
+    text("坐好、抱好",[
+      "坐在沒有扶手的椅子前半段，背打直。",
+      "吉他腰身的凹處放在右大腿上，琴身貼著肚子和胸口。",
+      "面板朝前，不要往上翻來看手指。琴頸稍微往上斜。",
+      "左手拇指放在琴頸背面，手掌不要整個包住琴頸。"
+    ],"以右手刷弦、左手按弦為例。"),
+    text("弦和格怎麼數",[
+      "抱好琴後，最上面最粗的是第 6 弦。",
+      "往下依序是第 5、4、3、2 弦，最下面最細的是第 1 弦。",
+      "琴頸上一條一條的金屬是銅條。兩條銅條中間就是一格。",
+      "第 1 格最靠近琴頭（轉弦鈕那端），往音箱方向是第 2、3 格。"
+    ]),
+    text("手指怎麼按",[
+      "左手只用四根：食指、中指、無名指、小指。",
+      "用指尖按，指甲要剪短。指節彎起來像握著一顆球。",
+      "按在格子裡靠右邊銅條的位置（靠音箱那側），比較省力。",
+      "只要聲音清楚就好，不用死命壓。"
+    ],"剛開始指尖會痛是正常的，痛了就休息，每天 10～15 分鐘就夠。"),
+    text("右手怎麼刷",[
+      "拿彈片：拇指和食指捏住，露出一小截尖端。沒有彈片就用拇指指腹。",
+      "刷的位置在音孔上方。",
+      "從粗弦往細弦，手腕放鬆，一口氣刷下去。",
+      "刷完讓它響，要停的時候手掌輕輕蓋在弦上。"
+    ]),
+    text("先調音",[
+      "沒調音的吉他，按對了聽起來還是怪的。每次練習前調一次。",
+      "打開調音器，六條弦一條一條調到準。"
+    ],"調好後按手機的返回鍵回到這裡。",function(box){
+      var a=el("a","打開調音器","btn"); a.href="listen.html"; box.appendChild(a);
+    }),
+    chord("Em","最簡單的一個，只用兩根手指。"),
+    chord("C","三根手指斜斜排開。無名指要伸得比較遠。"),
+    chord("G","手指張得最開的一個，第一次按不到很正常。"),
+    chord("D","三根手指擠在細弦上，只刷四條弦。"),
+    text("練換和弦：Em 和 C",[
+      "按 Em，刷一下。",
+      "手指整個離開弦，換成 C，刷一下。再換回 Em。",
+      "一開始換一次要好幾秒沒關係。先來回 10 次。",
+      "中指是兩個和弦都用得到的手指，讓它先到位。"
+    ],"熟了之後依序練 G↔Em、G↔D、C↔D、G↔C。",function(box){
+      var a=el("a","去節拍換和弦練習","btn"); a.href="chord-trainer.html"; box.appendChild(a);
+    })
+  ];
+
+  var at=0;
+  function show(i){
+    at=Math.max(0,Math.min(STEPS.length-1,i||0));
+    var box=$("card"); box.textContent="";
+    box.appendChild(el("h2",STEPS[at].title));
+    STEPS[at].draw(box);
+    $("progress").textContent="第 "+(at+1)+" 步／共 "+STEPS.length+" 步";
+    $("prev").disabled=at===0;
+    $("next").disabled=at===STEPS.length-1;
+    /* 步數記在網址上，重新整理或從調音器返回都停在同一步 */
+    history.replaceState(null,"","#"+(at+1));
+    window.scrollTo(0,0);
+  }
+  $("prev").addEventListener("click",function(){ show(at-1); });
+  $("next").addEventListener("click",function(){ show(at+1); });
+  $("help").addEventListener("click",function(){
+    MP.tour([
+      ["card","一次看一步，照著做完再往下。和弦那幾步可以點按鈕聽正確的聲音。"],
+      ["nav","用這兩顆按鈕前後移動，不用照順序也可以回頭看。"]
+    ]);
+  });
+  show(parseInt(location.hash.slice(1),10)-1);
+})();
+</script>
+</body>
+</html>
