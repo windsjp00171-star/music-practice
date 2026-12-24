@@ -62,7 +62,7 @@
         pending = null; dead = now + 0.35;
         if(opts && opts.single ? pc !== null : MP.chroma.hasChord(semi)) onStrum(MP.chroma.chroma(semi), pc);
       })();
-      return { stop: function(){ cancelAnimationFrame(raf); MP.pitch.releaseMic(mic); } };
+      return { mic: mic, stop: function(){ cancelAnimationFrame(raf); MP.pitch.releaseMic(mic); } };
     }).catch(function(e){ throw micError(e); });
   }
 

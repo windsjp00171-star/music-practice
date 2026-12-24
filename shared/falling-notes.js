@@ -10,7 +10,7 @@
   function events(o){
     return o.chords.map(function(c, i){
       var notes = [];
-      if(o.hand !== "R") notes.push({ midi: o.practice.bass[c], hand: "L" });
+      if(o.hand !== "R" && o.practice.bass[c] !== undefined) notes.push({ midi: o.practice.bass[c], hand: "L" });
       if(o.hand !== "L") o.practice[o.voicing][c].forEach(function(m){ notes.push({ midi: m, hand: "R" }); });
       return { beat: i * o.beats, dur: o.beats, chord: c, notes: notes };
     });
