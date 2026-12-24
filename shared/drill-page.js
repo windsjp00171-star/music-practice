@@ -10,10 +10,10 @@
     return e;
   }
   /* 吉他寫哪根手指按哪裡，鋼琴寫右手的鍵。一律用文字，不畫指板圖。 */
-  function howTo(box, inst, name){
+  function howTo(box, inst, name, voicing){
     box.textContent = "";
     if(inst === "piano"){
-      var keys = MP.listen.notes(inst, name).map(function(m){ return MP.pitch.nameOf(m) + MP.pitch.octOf(m); });
+      var keys = MP.listen.notes(inst, name, voicing).map(function(m){ return MP.pitch.nameOf(m) + MP.pitch.octOf(m); });
       box.appendChild(el("p", "右手由低到高：" + keys.join("、")));
       return;
     }

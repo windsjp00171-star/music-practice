@@ -4,412 +4,178 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>樂器練習</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
-     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
-     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
-     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
-<script>
-/* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
-(function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
-  var s=document.createElement("style");
-  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
-    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
-  document.head.appendChild(s);
-})();
-</script>
-<style>
-  *{ box-sizing:border-box; margin:0; padding:0; }
-  body{
-    background:var(--bg); color:var(--fg);
-    font-family:"Noto Sans TC", system-ui, sans-serif;
-    -webkit-font-smoothing:antialiased;
-    padding-bottom:64px;
-  }
-  .wrap{ max-width:780px; margin:0 auto; padding:0 20px; }
-
-  /* ---------- 標頭 ---------- */
-  header{ padding:24px 0 18px; }
-  .eyebrow{
-    font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:15px; letter-spacing:.34em; color:var(--fg);
-    text-transform:uppercase; margin-bottom:14px;
-  }
-  h1{
-    font-family:"Archivo","Noto Sans TC",sans-serif;
-    font-weight:800; font-size:clamp(34px,6.5vw,52px);
-    letter-spacing:-.01em; line-height:1;
-  }
-  .lede{
-    font-size:16px; color:#4A525B; line-height:1.9;
-    margin-top:16px; max-width:52ch;
-  }
-  .lede b{ color:var(--fg); font-weight:500; }
-
-  .rule{
-    height:1px; margin:30px 0 0;
-    background:linear-gradient(90deg,var(--line),rgba(46,62,58,0));
-  }
-
-  /* ---------- 今天練什麼 ---------- */
-  .pick{ margin:30px 0 8px; }
-  .picklabel{
-    font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:15px; letter-spacing:.28em; color:var(--dim);
-    text-transform:uppercase; margin-bottom:12px;
-  }
-  .instgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .instgrid button{
-    position:relative; overflow:hidden;
-    display:flex; flex-direction:column; align-items:flex-start; gap:5px;
-    background:var(--surface); color:var(--dim);
-    border:1.5px solid var(--fg); border-radius:var(--radius);
-    padding:16px 18px; cursor:pointer; font-family:inherit; text-align:left;
-  }
-  .instgrid button .big{
-    font-size:18px; font-weight:700; letter-spacing:.04em; color:inherit;
-  }
-  .instgrid button .sub{ font-size:15px; color:var(--dim); letter-spacing:.02em; }
-  .instgrid button[aria-pressed="true"]{
-    background:var(--mark); color:var(--fg); border-color:var(--fg);
-  }
-  .instgrid button[aria-pressed="true"] .sub{ color:var(--fg); }
-
-  .pickhint{ font-size:15px; color:var(--dim); line-height:1.7; margin-top:11px; }
-
-  /* ---------- 分組 ---------- */
-  .group{ margin-top:34px; }
-  .grouphead{ display:flex; align-items:center; gap:12px; margin-bottom:13px; }
-  .groupno{
-    font-family:"Archivo",sans-serif; font-weight:800; font-size:15px;
-    color:var(--fg); letter-spacing:.1em; flex:0 0 auto;
-  }
-  .grouplabel{
-    font-size:15px; font-weight:700; letter-spacing:.16em; color:var(--fg);
-    flex:0 0 auto;
-  }
-  .grouphead .line{ flex:1 1 auto; height:1px; background:var(--line); }
-
-  /* ---------- 模組卡 ---------- */
-  .mods{ display:grid; gap:10px; }
-  @media (min-width:660px){ .mods.two{ grid-template-columns:1fr 1fr; } }
-
-  a.mod{
-    position:relative; display:block; text-decoration:none; color:inherit;
-    background:var(--surface); border:1px solid var(--line);
-    border-radius:14px; padding:17px 18px 16px 20px;
-    overflow:hidden;
-  }
-  a.mod::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-    background:var(--line); transition:background 130ms cubic-bezier(.2,.7,.3,1);
-  }
-  a.mod:hover::before{ background:var(--mark); }
-  a.mod:hover{ border-color:var(--dim); }
-  .modtop{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
-  .modname{ font-size:18px; font-weight:700; letter-spacing:.02em; }
-  .badge{
-    font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:15px; letter-spacing:.12em; color:var(--fg);
-    border:1px solid rgba(255,214,0,.34);
-    border-radius:20px; padding:3px 8px; flex:0 0 auto; text-transform:uppercase;
-  }
-  .modwhat{ font-size:15px; color:#4A525B; line-height:1.8; margin-top:7px; }
-
-  /* ---------- 匯出 ---------- */
-  .tools{
-    background:var(--surface); border:1px solid var(--line);
-    border-radius:14px; padding:18px 20px;
-  }
-  .tools h2{ font-size:17px; font-weight:700; margin-bottom:8px; letter-spacing:.02em; }
-  .tools p{ font-size:15px; color:#4A525B; line-height:1.85; }
-  .tools code{
-    font-family:"Archivo",monospace; background:var(--fill);
-    padding:1px 6px; border-radius:4px; font-size:15px; color:var(--fg);
-  }
-  .toolrow{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; }
-  .ghost{
-    background:var(--fill); color:var(--fg);
-    border:1px solid var(--line); border-radius:10px;
-    padding:11px 18px; font-family:inherit; font-size:16px; cursor:pointer;
-  }
-  .status{ font-size:15px; color:var(--dim); }
-
-  /* ---------- 頁尾 ---------- */
-  .foot{
-    font-size:15px; color:var(--dim); line-height:1.95;
-    margin-top:34px; padding-top:20px;
-    border-top:1px solid var(--line);
-  }
-  .foot b{ color:#4A525B; font-weight:500; }
-  .foot code{
-    font-family:"Archivo",monospace; background:var(--fill);
-    padding:1px 6px; border-radius:4px; font-size:15px;
-  }
-</style>
+<link rel="stylesheet" href="shared/lesson.css">
 <link rel="stylesheet" href="shared/chart.css">
+<style>
+  #inst{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn, .level a.go{ display:block; text-decoration:none; color:var(--fg); border:1px solid var(--fg); border-radius:var(--radius); padding:14px 16px; }
+  #startToday{ margin-top:14px; min-height:88px; display:flex; align-items:center; justify-content:center; background:var(--mark); font-size:26px; font-weight:800; }
+  #plan, #levels{ list-style:none; padding:0; margin:10px 0; }
+  header{ margin:18px 0 14px; }
+  #plan a{ color:var(--fg); }
+  .level{ border-top:1px solid var(--line); padding:12px 0; }
+  .level a.go{ border-color:var(--line); }
+  .level.now a.go{ border:3px solid var(--fg); }
+  .level b{ display:block; font-size:19px; }
+  .level small{ display:block; font-size:16px; color:var(--dim); }
+  .level.done b::after{ content:"　✓ 已過關"; color:var(--good); }
+  .level.now b::after{ content:"　現在這關"; }
+  .level button{ margin-top:6px; min-height:44px; font-size:16px !important; }
+  .list a{ display:block; padding:12px 0; color:var(--fg); border-top:1px solid var(--line); }
+  .note{ font-size:16px; color:var(--dim); }
+  summary{ padding:14px 0; font-weight:700; cursor:pointer; }
+</style>
 </head>
 <body>
 <div class="wrap">
+  <header><h1>樂器練習</h1><button id="help" type="button">？ 教學</button></header>
 
-  <header>
-    
-    <h1>樂器練習</h1>
-    <p class="lede">
-      這裡只做四件事：<b>知道按哪裡</b>、<b>聽到該有的聲音</b>、<b>看手怎麼動</b>、<b>確認彈得準不準</b>。
-      課程內容不自建，用 JustinGuitar 的免費課程。
-    </p>
-      </header>
-
-  <div class="pick">
-    <div class="picklabel">今天練什麼</div>
-    <div class="instgrid" id="inst">
-      <button type="button" data-v="guitar" aria-pressed="true">
-        <span class="big">木吉他</span>
-        <span class="sub">六條弦 · 和弦指型</span>
-      </button>
-      <button type="button" data-v="piano" aria-pressed="false">
-        <span class="big">鋼琴</span>
-        <span class="sub">黑白鍵 · 三和弦與轉位</span>
-      </button>
-    </div>
-    <p class="pickhint" id="pickhint"></p>
+  <div id="inst" data-tour="inst">
+    <button type="button" data-v="guitar">木吉他</button>
+    <button type="button" data-v="piano">鋼琴</button>
   </div>
 
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">01</span><span class="grouplabel">先看這個</span>
-      <span class="line"></span>
-    </div>
-    <div class="mods">
-      <a class="mod" href="cards.html">
-        <div class="modtop"><span class="modname">和弦閃卡</span></div>
-        <p class="modwhat">只看和弦名稱，憑記憶按。忘了才寫按法。</p>
-      </a>
-      <a class="mod" href="switch.html">
-        <div class="modtop"><span class="modname">一分鐘換和弦</span></div>
-        <p class="modwhat">兩個和弦來回換，數一分鐘能換幾次。</p>
-      </a>
-      <a class="mod" href="guitar-start.html">
-        <div class="modtop"><span class="modname">吉他入門 · 從這裡開始</span></div>
-        <p class="modwhat">怎麼抱琴、弦和格怎麼數、怎麼按怎麼刷、調音，再一步步按出 Em、C、G、D。</p>
-      </a>
-      <a class="mod" href="piano-start.html">
-        <div class="modtop"><span class="modname">鋼琴入門 · 從這裡開始</span></div>
-        <p class="modwhat">怎麼坐、手型、找中央 C，再一步步彈出 C、G、D、Em，最後左右手合起來。</p>
-      </a>
-      <a class="mod" href="zero.html">
-        <div class="modtop"><span class="modname">零階 · 認識樂器</span></div>
-        <p class="modwhat">弦名、格數、手指編號、鍵盤地標、指法圖怎麼看。全部是名詞跟規則，沒有要練的東西。</p>
-      </a>
-    </div>
-  </section>
+  <a class="btn" id="startToday" data-tour="today" href="cards.html">開始今天的練習</a>
+  <ol id="plan"></ol>
+  <p id="stuck" hidden>這一關已經練三天了。先把速度調慢，或改練比較簡單的一對，不用硬撐。</p>
 
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">02</span><span class="grouplabel">按哪裡</span>
-      <span class="line"></span>
-    </div>
-    <div class="mods two">
-      <a class="mod" href="fingering.html">
-        <div class="modtop"><span class="modname">和弦按法</span></div>
-        <p class="modwhat">吉他直接告訴你哪根手指按第幾弦第幾格；鋼琴看鍵盤上的三種轉位。每個和弦可以寫註記。</p>
-      </a>
-      <a class="mod" href="demo.html">
-        <div class="modtop"><span class="modname">示範 · 聲音與動作</span></div>
-        <p class="modwhat">換和弦時哪根手指不用動、三和弦聽起來該是什麼樣、踏板三種踩法的差別。</p>
-      </a>
-    </div>
-  </section>
+  <h2>十二關</h2>
+  <p class="note">紀錄達標會自動打勾；每一關都可以直接進去，也可以自己標記過關。</p>
+  <ol id="levels" data-tour="levels"></ol>
 
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">03</span><span class="grouplabel">練</span>
-      <span class="line"></span>
-    </div>
-    <div class="mods two">
-      <a class="mod" href="chord-trainer.html">
-        <div class="modtop"><span class="modname">和弦轉換練習</span></div>
-        <p class="modwhat">練的是換和弦，不是按和弦。跟著節拍器，看「現在」該按哪個、「下一個」先準備。</p>
-      </a>
-      <a class="mod" href="playalong.html">
-        <div class="modtop"><span class="modname">跟著彈</span><span class="badge">Mic 選用</span></div>
-        <p class="modwhat">內建曲目加上你自己打的譜。開麥克風可以看到自己刷早了還是晚了。</p>
-      </a>
-      <a class="mod" href="falling-guitar.html">
-        <div class="modtop"><span class="modname">掉落練習 · 吉他</span><span class="badge">Mic 選用</span></div>
-        <p class="modwhat">六弦道上的塊往下掉，提前看到手要移到哪裡。速度可降到 BPM 30，不會失敗中斷。</p>
-      </a>
-      <a class="mod" href="strum.html">
-        <div class="modtop"><span class="modname">吉他刷弦</span></div>
-        <p class="modwhat">四下下刷和敬拜刷法，麥克風算你刷得準不準。</p>
-      </a>
-      <a class="mod" href="song.html">
-        <div class="modtop"><span class="modname">吉他合體與歌曲</span></div>
-        <p class="modwhat">和弦加刷法一起來，或挑自己輸入的歌從 60% 速度練。</p>
-      </a>
-      <a class="mod" href="piano-fall.html">
-        <div class="modtop"><span class="modname">鋼琴落下音符</span></div>
-        <p class="modwhat">G–D–Em–C，左右手分開或一起。可以停著等你按對。</p>
-      </a>
-      <a class="mod" href="falling.html">
-        <div class="modtop"><span class="modname">掉落練習 · 鋼琴</span><span class="badge">Mic 選用</span></div>
-        <p class="modwhat">鍵盤上方的塊往下掉，提前看到接下來要按哪幾個鍵。含音階與轉位。</p>
-      </a>
-    </div>
-  </section>
+  <div class="list">
+    <a href="songs.html">我的曲目（輸入和弦譜）</a>
+  </div>
 
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">04</span><span class="grouplabel">我的譜</span>
-      <span class="line"></span>
+  <details data-tour="tools">
+    <summary>其他工具、匯出備份</summary>
+    <div class="list">
+      <a href="cards.html">和弦閃卡</a>
+      <a href="switch.html">一分鐘換和弦</a>
+      <a href="strum.html">吉他刷弦</a>
+      <a href="song.html">吉他合體與歌曲</a>
+      <a href="piano-fall.html">鋼琴落下音符</a>
+      <a href="guitar-start.html">吉他入門</a>
+      <a href="piano-start.html">鋼琴入門</a>
+      <a href="listen.html">聽我彈（調音器）</a>
+      <a href="mic-test.html">麥克風測試與校正</a>
+      <a href="log.html">練習日誌</a>
+      <a href="zero.html">零階 · 認識樂器</a>
+      <a href="fingering.html">和弦按法</a>
+      <a href="demo.html">示範 · 聲音與動作</a>
+      <a href="chord-trainer.html">和弦轉換練習（舊）</a>
+      <a href="playalong.html">跟著彈</a>
+      <a href="falling-guitar.html">掉落練習 · 吉他（舊）</a>
+      <a href="falling.html">掉落練習 · 鋼琴（舊，含音階）</a>
+      <a href="progress.html">舊版八關進度</a>
     </div>
-    <div class="mods">
-      <a class="mod" href="songs.html">
-        <div class="modtop"><span class="modname">我的曲目</span></div>
-        <p class="modwhat">自己輸入和弦譜，存在這台裝置上。用級數輸入的話換 key 不用重寫，
-           而且會自動出現在「跟著彈」與兩個掉落練習裡。</p>
-      </a>
-    </div>
-  </section>
-
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">05</span><span class="grouplabel">確認彈得準不準</span>
-      <span class="line"></span>
-    </div>
-    <div class="mods two">
-      <a class="mod" href="listen.html">
-        <div class="modtop"><span class="modname">聽我彈</span><span class="badge">需要 Mic</span></div>
-        <p class="modwhat">調音器、逐弦檢查、認音。只判斷單音——整個和弦一次刷下去的辨識不可靠。</p>
-      </a>
-      <a class="mod" href="progress.html">
-        <div class="modtop"><span class="modname">練習進度</span></div>
-        <p class="modwhat">吉他與鋼琴各八關，用「關」不用「週」。通過就前進，花幾天無關。</p>
-      </a>
-      <a class="mod" href="log.html">
-        <div class="modtop"><span class="modname">練習日誌</span></div>
-        <p class="modwhat">哪天練了什麼、多久，加上掉落練習彈得乾淨的最高速度。
-           沒有連續天數——漏一天不會有任何反應。</p>
-      </a>
-    </div>
-  </section>
-
-  <section class="group">
-    <div class="grouphead">
-      <span class="groupno">06</span><span class="grouplabel">帶走</span>
-      <span class="line"></span>
-    </div>
-    <div class="tools">
-      <h2>離線閱讀用的匯出</h2>
-      <p>把關卡進度、卡點紀錄、指法圖註記、自建曲目匯出成一份 markdown。
-         資料存在這個瀏覽器裡，換裝置或換網址（<code>file://</code> 跟網頁版算不同地方）不會跟著走，要搬就用這個。</p>
-      <div class="toolrow">
-        <button class="ghost" id="export" type="button">匯出 markdown</button>
-        <span class="status" id="status"></span>
-      </div>
-    </div>
-  </section>
-
-  <p class="foot">
-    麥克風功能（「聽我彈」，以及跟著彈與兩個掉落練習的時間差回饋）需要
-    <code>https://</code> 或 <code>localhost</code>，直接雙擊開啟的 <code>file://</code> 拿不到——
-    這是瀏覽器的硬性安全規則，不是設定問題。<br>
-    <b>其餘功能在 <code>file://</code> 下全部正常</b>：掉落塊、示範音、節拍器、指法圖、進度都照跑。<br>
-    內建曲目是公有領域作品；自己的譜用「我的曲目」輸入，只存在這台裝置。
-  </p>
-
+    <p class="note">紀錄只存在這台裝置的這個瀏覽器。換手機前先備份。</p>
+    <button type="button" id="export">匯出可閱讀的紀錄</button>
+    <button type="button" id="backup">匯出全部資料（備份）</button>
+    <p id="status" aria-live="polite"></p>
+  </details>
 </div>
 
+<script src="shared/chords.js"></script>
 <script src="shared/store.js"></script>
 <script src="shared/stages.js"></script>
 <script src="shared/log.js"></script>
 <script src="shared/prefs.js"></script>
+<script src="shared/drill.js"></script>
+<script src="shared/course.js"></script>
+<script src="shared/tour.js"></script>
+<script src="shared/sw-register.js"></script>
 <script>
 (function(){
   "use strict";
   var $=function(id){ return document.getElementById(id); };
+  var C=MP.course, D=MP.drill, data=D.empty(), inst;
 
-  /* ---------- 今天練什麼 ----------
-     只是把樂器選擇寫進模組連結（?inst=piano）。有樂器之分的模組會拿它
-     當預設值，其餘的忽略但會原樣帶回來，所以來回切換不會被重設。
-     模組之間的傳遞用 URL 參數而不是儲存，因為那在任何環境都成立。
+  /* 網址有 ?inst= 就以它為準（從模組頁返回），否則用上次的選擇 */
+  var q=/[?&]inst=(guitar|piano)/.exec(location.search);
+  inst=q?q[1]:MP.prefs.load("index",{ inst:"guitar" }).inst;
+  if(inst!=="piano") inst="guitar";
 
-     另外把選擇記下來：從桌面圖示重開時網址是乾淨的 index.html，
-     沒有這一層的話每天早上都會從木吉他重選一次。
-     網址上有 ?inst= 就以網址為準（那是從模組頁返回，帶著當下的選擇）。 */
+  function el(tag,text,parent,cls){ var e=document.createElement(tag); e.textContent=text; if(cls) e.className=cls; parent.appendChild(e); return e; }
+  function save(){ D.save(data).catch(function(){ $("status").textContent="這個瀏覽器存不了紀錄。"; }); }
 
-  var inst;
-  if(/[?&]inst=/.test(location.search)){
-    inst = /[?&]inst=piano/.test(location.search) ? "piano" : "guitar";
-  } else {
-    inst = (window.MP && MP.prefs)
-      ? MP.prefs.load("index", { inst:"guitar" }).inst
-      : "guitar";
-    if(inst !== "piano") inst = "guitar";
+  /* 同一關在三個不同的日子打開過還沒過，就提示降速 */
+  function tried(n){
+    var t=data[inst].tries, day=MP.store.today();
+    if(!t||t.n!==n) t={ n:n, days:[] };
+    if(t.days.indexOf(day)<0) t.days.push(day);
+    data[inst].tries=t; save();
   }
-  var mods = [].slice.call(document.querySelectorAll("a.mod"));
-  var bases = mods.map(function(a){ return a.getAttribute("href"); });
 
-  var HINT = {
-    guitar:"下面的模組會以木吉他為預設。進去之後還是可以隨時切換。",
-    piano: "下面的模組會以鋼琴為預設。進去之後還是可以隨時切換。"
-  };
-
-  function applyInst(){
-    /* 木吉他也明寫 ?inst=guitar：模組頁的返回連結是把 location.search 原樣帶回來，
-       空字串會讓 index 以為「沒指定」而改用記住的值，選了木吉他卻跳回鋼琴。 */
-    var q = "?inst=" + inst;
-    mods.forEach(function(a, i){ a.setAttribute("href", bases[i] + q); });
-    Array.prototype.forEach.call($("inst").children, function(x){
-      x.setAttribute("aria-pressed", x.dataset.v === inst ? "true" : "false");
+  function paint(){
+    Array.prototype.forEach.call($("inst").children,function(x){ x.setAttribute("aria-pressed",String(x.dataset.v===inst)); });
+    var now=C.current(data,inst), steps=C.plan(data,inst,MP.store.today());
+    var go=$("startToday");
+    go.textContent=steps.length?"開始今天的練習":"今天的都做完了";
+    go.hidden=!steps.length;
+    if(steps.length){ go.href=steps[0].href; go.onclick=function(){ if(steps[0].level) tried(steps[0].level); }; }
+    $("plan").textContent="";
+    steps.forEach(function(s,i){
+      var a=el("a",(i+1)+". "+s.text,el("li","",$("plan")));
+      a.href=s.href;
+      if(s.level) a.onclick=function(){ tried(s.level); };
     });
-    $("pickhint").textContent = HINT[inst];
-    if(window.MP && MP.prefs) MP.prefs.save("index", { inst:inst });
+    var t=data[inst].tries;
+    $("stuck").hidden=!(t&&t.n===now&&t.days.length>=3);
+
+    var box=$("levels"); box.textContent="";
+    C.LEVELS[inst].forEach(function(l,i){
+      var n=i+1, done=!!data[inst].levels[n];
+      var li=el("li","",box,"level"+(done?" done":n===now?" now":""));
+      var a=el("a","",li,"go"); a.href=C.href(inst,n);
+      el("b",n+"．"+l.title,a); el("small",l.hand+"　"+l.rule,a);
+      if(n===now) a.onclick=function(){ tried(n); };
+      var b=el("button",done?"取消過關":"標記過關",li); b.type="button";
+      b.onclick=function(){
+        if(done){ delete data[inst].levels[n]; if(l.auto&&l.auto(data[inst])){ data[inst].levels[n]={ passedAt:MP.store.today() }; $("status").textContent=""; alert("紀錄已經達標，這一關會一直打勾。"); } }
+        else data[inst].levels[n]={ passedAt:MP.store.today() };
+        save(); paint();
+      };
+    });
   }
 
-  $("inst").addEventListener("click", function(e){
-    var b = e.target.closest("button");
-    if(!b) return;
-    inst = b.dataset.v;
-    applyInst();
+  $("inst").addEventListener("click",function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    inst=b.dataset.v; MP.prefs.save("index",{ inst:inst }); paint();
   });
-
-  applyInst();
-
-  /* ---------- 匯出 ---------- */
-
-  if(!window.MP || !MP.store || !MP.stages){
-    $("export").disabled=true;
-    $("status").textContent="共用檔案未載入，匯出功能停用";
-    return;
+  MP.prefs.save("index",{ inst:inst });
+  function load(){
+    D.load().then(function(v){ data=v; if(C.sync(data,MP.store.today())) save(); paint(); });
   }
+  window.addEventListener("pageshow",load);   /* 按返回鍵回來也要更新 */
 
-  $("export").addEventListener("click",function(){
-    $("status").textContent="正在整理…";
+  $("export").onclick=function(){
     MP.store.exportMarkdown({ stages:MP.stages }).then(function(md){
-      MP.store.download("練習紀錄-"+MP.store.today()+".md", md);
-      $("status").textContent="已匯出";
-    }).catch(function(){
-      $("status").textContent="匯出失敗";
-    });
-  });
-
-  if(!MP.store.available()){
-    $("status").textContent="這個環境無法儲存，匯出的內容會是空的";
-  }
+      MP.store.download("練習紀錄-"+MP.store.today()+".md",md);
+      $("status").textContent="已匯出。";
+    }).catch(function(){ $("status").textContent="匯出失敗。"; });
+  };
+  $("backup").onclick=function(){
+    try{
+      var all={};
+      Object.keys(localStorage).forEach(function(k){ if(k.indexOf("mp:")===0) all[k]=localStorage.getItem(k); });
+      MP.store.download("樂器練習備份-"+MP.store.today()+".json",JSON.stringify(all,null,1));
+      $("status").textContent="已匯出 "+Object.keys(all).length+" 項。";
+    }catch(e){ $("status").textContent="這個瀏覽器讀不到紀錄。"; }
+  };
+  $("help").onclick=function(){ MP.tour([
+    ["inst","先選今天練哪一個。吉他和鋼琴的進度分開算。"],
+    ["today","按這顆就好：到期的閃卡、最慢的一對、目前的關卡，照順序做。"],
+    ["levels","想練哪一關直接點。"],
+    ["tools","舊的練習工具和備份都在這裡。"]
+  ]); };
+  paint();
 })();
 </script>
-<script src="shared/sw-register.js"></script>
 </body>
 </html>

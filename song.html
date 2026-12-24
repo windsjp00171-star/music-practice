@@ -74,6 +74,7 @@
 <script src="shared/listen.js"></script>
 <script src="shared/strum.js"></script>
 <script src="shared/song.js"></script>
+<script src="shared/course.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
 <script src="shared/log.js"></script>
@@ -86,6 +87,11 @@
   var S={ song:"", pct:"60", bpm:"60", beats:"4", pattern:"down", sound:false };
   var saved=MP.prefs?MP.prefs.load("song",S):S;
   Object.keys(S).forEach(function(k){ if(saved[k]!==undefined) S[k]=saved[k]; });
+  var lv=MP.course.level("guitar", +new URLSearchParams(location.search).get("level"));
+  if(lv&&lv.run){
+    if(lv.run.own) S.pct="100";
+    else { ["beats","bpm","pattern"].forEach(function(k){ S[k]=lv.run[k]; }); S.song=""; }
+  }
   var song=MP.song.BUILTIN, section=null, run=null;
   function keep(){ if(MP.prefs) MP.prefs.save("song",S); }
   function el(tag,text,parent){ var e=document.createElement(tag); e.textContent=text; parent.appendChild(e); return e; }
@@ -137,7 +143,7 @@
 
     var ctx=mic?mic.ctx:new (window.AudioContext||window.webkitAudioContext)();
     ctx.resume();
-    var r=run={ mic:mic, ctx:ctx, segs:segs, heard:0, clock:MP.clock.createBeatClock(ctx), start:ctx.currentTime+0.3+bar, shown:-1, raf:null };
+    var r=run={ set:{ own:own, beats:S.beats, bpm:bpm, pattern:S.pattern, pct:S.pct, whole:!section }, mic:mic, ctx:ctx, segs:segs, heard:0, clock:MP.clock.createBeatClock(ctx), start:ctx.currentTime+0.3+bar, shown:-1, raf:null };
     r.handle=function(vec){
       if(run!==r) return;
       var t=r.ctx.currentTime-r.start-0.55;       /* 聽到後約半秒才判斷完 */
@@ -185,7 +191,13 @@
     if(!complete) box.textContent="停止了。";
     else if(!r.mic) box.textContent="走完了。有沒有漏換請自己回想。";
     else if(!r.heard) box.textContent="沒聽到和弦。手機靠近吉他再試。";
-    else if(!missed.length) box.textContent="沒有漏換！";
+    else if(!missed.length){
+      box.textContent="沒有漏換！";
+      if(r.segs.every(function(x){ return MP.chords.GUITAR_SHAPES[x.chord]; }))
+        MP.course.pass("guitar", MP.course.matching("guitar",r.set)).then(function(ns){
+          if(ns.length) el("p","第 "+ns.join("、")+" 關過了！",box);
+        });
+    }
     else {
       el("p","有 "+missed.length+" 次沒聽到換對。",box);
       MP.song.retry(box,"guitar",missed.map(function(x){ return [x.prev,x.chord]; }));

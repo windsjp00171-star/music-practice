@@ -8,12 +8,17 @@
   function isBlack(m){ return BLACK.indexOf(m % 12) >= 0; }
 
   function events(o){
-    return o.chords.map(function(c, i){
-      var notes = [];
-      if(o.hand !== "R" && o.practice.bass[c] !== undefined) notes.push({ midi: o.practice.bass[c], hand: "L" });
-      if(o.hand !== "L") o.practice[o.voicing][c].forEach(function(m){ notes.push({ midi: m, hand: "R" }); });
-      return { beat: i * o.beats, dur: o.beats, chord: c, notes: notes };
+    var out = [], every = o.rhythm === "beat" || o.rhythm === "beat13";
+    o.chords.forEach(function(c, i){
+      for(var k = 0; k < (every ? o.beats : 1); k++){
+        var notes = [];
+        var bass = !every || (o.rhythm === "beat" ? k === 0 : k % 2 === 0);
+        if(bass && o.hand !== "R" && o.practice.bass[c] !== undefined) notes.push({ midi: o.practice.bass[c], hand: "L" });
+        if(o.hand !== "L") o.practice[o.voicing][c].forEach(function(m){ notes.push({ midi: m, hand: "R" }); });
+        out.push({ beat: i * o.beats + k, dur: every ? 1 : o.beats, chord: c, notes: notes });
+      }
     });
+    return out;
   }
 
   /* 只顯示用得到的音域：前後各多一個白鍵 */

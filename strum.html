@@ -63,6 +63,7 @@
 <script src="shared/drill.js"></script>
 <script src="shared/listen.js"></script>
 <script src="shared/strum.js"></script>
+<script src="shared/course.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
 <script src="shared/log.js"></script>
@@ -77,6 +78,8 @@
   var saved=MP.prefs?MP.prefs.load("strum",S):S;
   Object.keys(S).forEach(function(k){ if(saved[k]!==undefined) S[k]=saved[k]; });
   if(!ST.PATTERNS[S.pattern]) S.pattern="down";
+  var lv=+new URLSearchParams(location.search).get("level");
+  if(lv===2||lv===9){ S.pattern=lv===2?"down":"worship"; S.bpm="60"; }
 
   var data=null, run=null, cells=[];
   function keep(){ if(MP.prefs) MP.prefs.save("strum",S); }
