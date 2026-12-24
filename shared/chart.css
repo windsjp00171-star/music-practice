@@ -66,4 +66,4 @@ a.mod{ border:1.5px solid var(--fg); border-radius:var(--radius); }
 .topbar{ gap:8px !important; padding-left:14px !important; padding-right:14px !important; }
 .topbar .wordmark{ min-width:0; letter-spacing:0; }
 .topbar .mp-back{ padding-right:4px; }
-#inst button[aria-pressed="true"]{ background:var(--mark); font-weight:700; }
+button[aria-pressed="true"]{ background:var(--mark); font-weight:700; }
