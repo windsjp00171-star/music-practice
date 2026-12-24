@@ -28,5 +28,5 @@ test("麥克風與手動分數分開", () => {
 test("壞掉的資料退回空白，壞掉的分數丟掉", () => {
   assert.deepStrictEqual(D.clean("x"), D.empty());
   const v = D.clean({ version: 1, guitar: { switchScores: [{ pair: "G-D", count: -1, date: "x", mode: "mic" }], cards: { G: { box: 9 } } } });
-  assert.deepStrictEqual(v.guitar, { cards: {}, switchScores: [] });
+  assert.deepStrictEqual(v.guitar, { cards: {}, switchScores: [], strumScores: [] });
 });

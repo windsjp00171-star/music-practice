@@ -63,12 +63,14 @@
         if(opts && opts.single ? pc !== null : MP.chroma.hasChord(semi)) onStrum(MP.chroma.chroma(semi), pc);
       })();
       return { stop: function(){ cancelAnimationFrame(raf); MP.pitch.releaseMic(mic); } };
-    }).catch(function(e){
-      throw new Error(e && e.code === "insecure" ? "這個網址拿不到麥克風，請用 https 的網址。先用手動計數。"
-        : e && e.code === "unsupported" ? "這個瀏覽器不支援麥克風。先用手動計數。"
-        : "麥克風沒有打開。到網址列左邊的權限允許麥克風，或先用手動計數。");
-    });
+    }).catch(function(e){ throw micError(e); });
   }
 
-  MP.listen = { notes: notes, templates: templates, start: start };
+  function micError(e){
+      return new Error(e && e.code === "insecure" ? "這個網址拿不到麥克風，請用 https 的網址。先用手動計數。"
+        : e && e.code === "unsupported" ? "這個瀏覽器不支援麥克風。先用手動計數。"
+        : "麥克風沒有打開。到網址列左邊的權限允許麥克風，或先用手動計數。");
+  }
+
+  MP.listen = { notes: notes, templates: templates, start: start, micError: micError };
 })(window);

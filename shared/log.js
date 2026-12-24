@@ -49,7 +49,8 @@
     "playalong":      "跟著彈",
     "listen":         "聽我彈",
     "switch":         "一分鐘換和弦",
-    "piano-fall":     "鋼琴落下音符"
+    "piano-fall":     "鋼琴落下音符",
+    "strum":          "吉他刷弦"
   };
 
   function store(){ return MP.store; }

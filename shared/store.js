@@ -241,6 +241,9 @@
           (side.switchScores || []).forEach(function(x){
             out.push("- " + x.date + "　" + x.pair + "　" + x.count + " 次（" + (x.mode === "mic" ? "麥克風" : "手動") + "）");
           });
+          (side.strumScores || []).forEach(function(x){
+            out.push("- " + x.date + "　刷弦 " + (x.pattern === "worship" ? "敬拜刷法" : "四下下刷") + "　BPM " + x.bpm + "　" + x.rate + "%");
+          });
           out.push("");
         });
 
