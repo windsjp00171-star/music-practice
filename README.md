@@ -63,6 +63,8 @@ start chrome --new-window --incognito "https://windsjp00171-star.github.io/music
 
 | 模組 | 做什麼 | 需要麥克風 |
 |---|---|---|
+| `cards.html` | 和弦閃卡：先回想再看按法 | 選用 |
+| `switch.html` | 一分鐘換和弦：次數紀錄與匯出匯入 | 選用 |
 | `zero.html` | 弦名、格數、手指編號、鍵盤地標、指法圖怎麼看 | — |
 | `fingering.html` | 吉他 11 個指型、鋼琴三種轉位、個人註記 | — |
 | `demo.html` | 換和弦動畫（自動算支點手指）、三和弦音訊、踏板三種踩法對比 | — |

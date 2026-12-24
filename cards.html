@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>和弦閃卡</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FDFDFB">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/lesson.css">
+<link rel="stylesheet" href="shared/chart.css">
+<style>
+  .big{ font-family:"Archivo",system-ui,sans-serif; font-weight:800; text-align:center; line-height:1.1; font-size:clamp(120px,38vw,200px); }
+  .pair{ display:flex; justify-content:space-around; align-items:center; font-family:"Archivo",system-ui,sans-serif; font-weight:800; line-height:1.2; }
+  .pair span{ font-size:56px; padding:0 14px; color:var(--dim); }
+  .pair span.now{ font-size:clamp(96px,30vw,150px); color:var(--fg); background:var(--mark); }
+  .count{ text-align:center; font-size:56px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .note{ font-size:16px; color:var(--dim); }
+  .wide{ width:100%; margin-top:10px; }
+  .tall{ min-height:120px; font-size:28px !important; }
+  .row{ margin-top:10px; }
+  select{ padding:8px 12px; background:var(--surface); color:var(--fg); font-family:inherit; border-radius:var(--radius); border-style:solid; }
+  svg{ width:100%; height:120px; margin-top:10px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>和弦閃卡</h1><button id="help" type="button">？ 教學</button></header>
+  <div class="row" id="inst" data-tour="inst">
+    <button type="button" data-v="guitar">木吉他</button>
+    <button type="button" data-v="piano">鋼琴</button>
+  </div>
+  <div class="card" data-tour="card">
+    <p class="note" id="status"></p>
+    <div class="big" id="chord"></div>
+    <div id="how" hidden></div>
+    <p id="msg" aria-live="polite"></p>
+  </div>
+  <div data-tour="answer">
+    <button class="wide main tall" id="ok" type="button">按對了</button>
+    <button class="wide" id="forgot" type="button">我忘了</button>
+    <button class="wide" id="next" type="button" hidden>照著刷過了，下一張</button>
+  </div>
+  <div class="row" data-tour="mic"><button id="mic" type="button" aria-pressed="false">用麥克風判斷</button></div>
+  <p class="note">麥克風只判斷整體像不像這個和弦，聽不出某一條弦有沒有悶掉，也分不出鋼琴轉位。</p>
+</div>
+<script src="shared/chords.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/pitch.js"></script>
+<script src="shared/timing.js"></script>
+<script src="shared/chroma.js"></script>
+<script src="shared/log.js"></script>
+<script src="shared/drill.js"></script>
+<script src="shared/listen.js"></script>
+<script src="shared/drill-page.js"></script>
+<script src="shared/tour.js"></script>
+<script src="shared/sw-register.js"></script>
+<script>
+(function(){
+  "use strict";
+  var P=MP.drillPage, $=P.$, D=MP.drill;
+  var data, queue=[], card=null, revealed=false, mic=null, tpl=null;
+  function side(){ return data[data.lastInstrument]; }
+  function deal(){
+    queue=D.due(side().cards, MP.store.today());
+    var free=!queue.length;
+    if(free) queue=D.CHORDS.slice();
+    queue.sort(function(){ return Math.random()-0.5; });
+    $("status").textContent=free?"今天到期的都答完了，這輪是多練的。":"今天要複習 "+queue.length+" 張";
+    show();
+  }
+  function show(){
+    card=queue[0]; revealed=false;
+    $("chord").textContent=card; $("how").hidden=true; $("msg").textContent="憑記憶按好，刷一下。";
+    $("ok").hidden=$("forgot").hidden=false; $("next").hidden=true;
+  }
+  function record(ok){
+    var k=side().cards[card];
+    side().cards[card]=D.answer(k, ok, MP.store.today());
+    D.save(data).catch(function(){ $("msg").textContent="紀錄存不進瀏覽器。"; });
+  }
+  function pass(){
+    if(revealed) return;
+    record(true); queue.shift();
+    if(queue.length){ var was=card; show(); $("msg").textContent="✓ "+was+" 答對。下一張。"; }
+    else { deal(); $("msg").textContent="✓ 這一輪做完了。"; }
+  }
+  function forgot(){
+    if(revealed) return;
+    revealed=true; record(false);
+    P.howTo($("how"), data.lastInstrument, card); $("how").hidden=false;
+    $("msg").textContent="照著按，再刷一次。這張等一下會再出現。";
+    $("ok").hidden=$("forgot").hidden=true; $("next").hidden=false;
+  }
+  function next(){ queue.push(queue.shift()); show(); }
+  function micOff(){ if(mic){ mic.stop(); mic=null; } $("mic").setAttribute("aria-pressed","false"); $("mic").textContent="用麥克風判斷"; }
+  function reset(){ micOff(); deal(); }
+  $("ok").onclick=pass; $("forgot").onclick=forgot; $("next").onclick=next;
+  $("mic").onclick=function(){
+    if(mic) return micOff();
+    var b=$("mic"); b.disabled=true;
+    MP.listen.templates(data.lastInstrument).then(function(t){
+      tpl=t;
+      return MP.listen.start(function(vec){
+        if(revealed) return;
+        var r=MP.chroma.judge(vec, tpl, card);
+        if(r.accept) pass(); else $("msg").textContent="聽起來比較像 "+r.best+"。再刷一次，或按「我忘了」。";
+      });
+    }).then(function(h){ mic=h; b.setAttribute("aria-pressed","true"); b.textContent="麥克風開著（按一下關掉）"; })
+      .catch(function(e){ $("msg").textContent=e.message; })
+      .then(function(){ b.disabled=false; });
+  };
+  $("help").onclick=function(){ MP.tour([
+    ["inst","選吉他或鋼琴，兩邊的紀錄分開。"],
+    ["card","只給和弦名稱。先憑記憶按好，刷一下。"],
+    ["answer","按對了就按「按對了」；想不起來按「我忘了」，會寫出按法。"],
+    ["mic","也可以開麥克風，刷對了自動換下一張。"]
+  ]); };
+  D.load().then(function(v){ data=v; P.instrument(data, reset); deal(); });
+})();
+</script>
+</body>
+</html>
