@@ -47,6 +47,7 @@
     <div class="row" id="builtinRow"><label for="bpm">速度</label><select id="bpm"></select><label for="beats">幾拍換</label><select id="beats"><option value="4">4 拍</option><option value="2">2 拍</option></select></div>
     <div class="row" id="pattern"><button type="button" data-v="down">四下下刷</button><button type="button" data-v="worship">敬拜刷法</button></div>
     <p class="note" id="info"></p>
+    <div id="learn"></div>
     <label><input type="checkbox" id="sound"> 麥克風模式也放節拍聲（戴耳機）</label>
     <button class="wide main tall" id="startMic" data-tour="start" type="button">開始（麥克風看換和弦）</button>
     <button class="wide" id="start" type="button">開始（只跟著彈）</button>
@@ -58,6 +59,7 @@
     <div class="now"><span id="chord"></span><span id="next"></span></div>
     <div id="strip" aria-hidden="true"></div>
     <div class="grid" id="grid" aria-hidden="true"></div>
+    <div id="how"></div>
     <button class="wide tall" id="stop" type="button">停止</button>
   </div>
 </div>
@@ -79,6 +81,7 @@
 <script src="shared/wake.js"></script>
 <script src="shared/log.js"></script>
 <script src="shared/tour.js"></script>
+<script src="shared/finger-show.js"></script>
 <script src="shared/sw-register.js"></script>
 <script>
 (function(){
@@ -94,6 +97,8 @@
   }
   var song=MP.song.BUILTIN, section=null, run=null;
   function keep(){ if(MP.prefs) MP.prefs.save("song",S); }
+  var learn=MP.fingerShow($("learn"),{ key:"song" });
+  var live=MP.fingerShow($("how"),{ key:"song-run", loop:false, compact:true });
   function el(tag,text,parent){ var e=document.createElement(tag); e.textContent=text; parent.appendChild(e); return e; }
   [60,80,100].forEach(function(v){ el("option",v+"%",$("pct")).value=v; });
   for(var b=50;b<=100;b+=5) el("option",b+" 拍／分",$("bpm")).value=b;
@@ -111,6 +116,7 @@
     $("info").textContent=(own?chordsInPlay().length+" 小節，原速 "+song.bpm+"，現在 "+Math.round(song.bpm*S.pct/100)+" 拍／分。":"")
       +(extra.length?" 超出四個基本和弦："+extra.join("、")+"。":"")
       +(none.length?" 其中 "+none.join("、")+" 沒有按法資料，麥克風不判斷。":"");
+    learn.chips(chordsInPlay(),"guitar");
   }
   MP.song.picker($("song"),$("section"),$("sectionRow"),S.song,function(s,sec){ song=s; section=sec; if($("song").value!==""||s===MP.song.BUILTIN) S.song=s.id; paint(); });
   ["pct","bpm","beats"].forEach(function(id){ $(id).onchange=function(){ S[id]=this.value; keep(); paint(); }; });
@@ -169,6 +175,7 @@
         tiles.forEach(function(x,i){ x.setAttribute("aria-current",String(i===n)); });
         $("strip").scrollLeft=tiles[n].offsetLeft-tiles[0].offsetLeft-68;
         $("chord").textContent=bars[n];
+        live.show("guitar",bars[n]);
         $("next").textContent=n+1<bars.length?"下一個 "+bars[n+1]:"最後一小節";
       }
       var slot=t<0?-1:Math.floor(t/(beat/2))%slots.length;

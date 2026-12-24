@@ -35,6 +35,7 @@
   <div id="setup">
     <div class="row" data-tour="pair"><label for="pair">換哪一對</label><select id="pair"></select></div>
     <p id="tip"></p>
+    <div id="learn"></div>
     <p class="note" id="history"></p>
     <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="最近的次數"></svg>
     <div data-tour="start">
@@ -47,8 +48,7 @@
     <div class="pair"><span id="a"></span><span id="b"></span></div>
     <p class="count" id="count">0</p>
     <button class="wide main tall" id="tap" type="button">換好了，計一次</button>
-    <button class="wide" id="peek" type="button">按住看按法</button>
-    <div id="how" hidden></div>
+    <div id="how"></div>
     <button class="wide" id="stop" type="button">放棄這一次</button>
   </div>
   <p id="msg" aria-live="polite"></p>
@@ -68,6 +68,8 @@
 <script src="shared/listen.js"></script>
 <script src="shared/drill-page.js"></script>
 <script src="shared/tour.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/finger-show.js"></script>
 <script src="shared/sw-register.js"></script>
 <script>
 (function(){
@@ -75,6 +77,8 @@
   var P=MP.drillPage, $=P.$, el=P.el, D=MP.drill;
   var data, pair=[], at=0, count=0, mode="manual", mic=null, timer=null, endAt=0, live=false;
   function inst(){ return data.lastInstrument; }
+  var learn=MP.fingerShow($("learn"),{ key:"switch" });
+  var live2=MP.fingerShow($("how"),{ key:"switch-run", loop:false, compact:true });
   function side(){ return data[inst()]; }
 
   /* 換法提示：照實際指型算哪根手指不動、哪根移最少 */
@@ -112,6 +116,7 @@
   function paintSetup(){
     pair=$("pair").value.split("-");
     $("tip").textContent=tip(pair[0],pair[1]);
+    learn.chips(pair, inst());
     var rows=["manual","mic"].map(function(m){
       var l=D.scoresFor(side().switchScores,$("pair").value,m);
       return l.length?(m==="mic"?"麥克風":"手動")+"最佳 "+D.best(l)+" 次":"";
@@ -129,8 +134,9 @@
     $("a").textContent=pair[0]; $("b").textContent=pair[1];
     $("a").className=at===0?"now":""; $("b").className=at===1?"now":"";
     $("count").textContent=count;
+    live2.show(inst(), pair[at]);
   }
-  function hit(){ if(!live) return; count++; at=1-at; $("how").hidden=true; paintRun(); }
+  function hit(){ if(!live) return; count++; at=1-at; paintRun(); }
 
   /* 計時中不能切樂器或補登，免得記到別的地方 */
   function lock(on){ $("inst").hidden=on; document.querySelector("details").hidden=on; }
@@ -149,7 +155,7 @@
   }
   function run(){
     at=0; count=0; live=false;
-    $("setup").hidden=true; $("run").hidden=false; lock(true); $("how").hidden=true; $("msg").textContent="";
+    $("setup").hidden=true; $("run").hidden=false; lock(true); $("msg").textContent="";
     $("tap").hidden=mode==="mic";
     paintRun();
     var go=Date.now()+3000; endAt=go+60000;
@@ -177,11 +183,6 @@
   };
   $("tap").onclick=hit;
   $("stop").onclick=function(){ finish(false); };
-  function peek(on){ if(on) P.howTo($("how"), inst(), pair[at]); $("how").hidden=!on; }
-  ["pointerup","pointerleave","pointercancel","keyup"].forEach(function(n){ $("peek").addEventListener(n,function(){ peek(false); }); });
-  $("peek").addEventListener("pointerdown",function(){ peek(true); });
-  $("peek").addEventListener("keydown",function(e){ if(e.key===" "||e.key==="Enter") peek(true); });
-  $("peek").addEventListener("contextmenu",function(e){ e.preventDefault(); });
   document.addEventListener("visibilitychange",function(){ if(document.hidden&&timer) finish(false); });
 
   $("pair").onchange=paintSetup;
