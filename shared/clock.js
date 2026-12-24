@@ -14,6 +14,7 @@
      createBeatClock(ctx, opts)  → { start, stop, isRunning }
        start(firstBeatTime, getSpb, onBeat)   onBeat(index, time)
      roundRect(g, x, y, w, h, r)
+     fitCanvas(cv, g, logicalW, logicalH, redraw)
 */
 (function(global){
   "use strict";
@@ -68,8 +69,42 @@
     g.fill();
   }
 
+  /* ---------- 畫布解析度 ----------
+
+     兩個掉落模組的 <canvas> 寫死 612 寬，CSS 卻是 width:100%。平板上實際
+     顯示寬度約 850 CSS px、裝置像素是它的兩倍，等於把 612 px 的圖拉大近三倍
+     ——掉落塊的邊緣、和弦名、手指編號全都是糊的。
+
+     做法：把「畫布緩衝」放大到實際裝置像素，再用 setTransform 把座標系縮回
+     原本的 612×392。各模組所有繪圖算式一行都不用改，畫出來的位置完全一樣，
+     只是變清楚。跟樂器無關，所以放這裡（跟 roundRect 一樣）。
+
+     redraw 會在尺寸真的變了之後被呼叫（含旋轉平板、視窗縮放）。 */
+  function fitCanvas(cv, g, logicalW, logicalH, redraw){
+    function fit(){
+      var dpr   = Math.min(global.devicePixelRatio || 1, 3);   // 3 以上再加只是耗電
+      var cssW  = cv.clientWidth || logicalW;
+      var scale = cssW * dpr / logicalW;
+      var w = Math.round(logicalW * scale), h = Math.round(logicalH * scale);
+      var changed = (cv.width !== w || cv.height !== h);
+      if(changed){ cv.width = w; cv.height = h; }
+      /* 改 width/height 會重置 context 狀態，所以每次都要重設一次 */
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      return changed;
+    }
+
+    fit();
+
+    var t = null;
+    global.addEventListener("resize", function(){
+      clearTimeout(t);
+      t = setTimeout(function(){ if(fit() && redraw) redraw(); }, 120);
+    });
+  }
+
   MP.clock = {
     createBeatClock: createBeatClock,
-    roundRect: roundRect
+    roundRect: roundRect,
+    fitCanvas: fitCanvas
   };
 })(window);
