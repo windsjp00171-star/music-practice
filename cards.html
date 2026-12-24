@@ -62,13 +62,16 @@
   "use strict";
   var P=MP.drillPage, $=P.$, D=MP.drill;
   var data, queue=[], card=null, revealed=false, mic=null, tpl=null;
+  var q=new URLSearchParams(location.search), root=q.get("v")==="root";   /* 鋼琴第 1 關練原位 */
   function side(){ return data[data.lastInstrument]; }
+  function deck(){ return root&&data.lastInstrument==="piano"?side().rootCards:side().cards; }
+  function voicing(){ return root?"root":"inversion"; }
   function deal(){
-    queue=D.due(side().cards, MP.store.today());
+    queue=D.due(deck(), MP.store.today());
     var free=!queue.length;
     if(free) queue=D.CHORDS.slice();
     queue.sort(function(){ return Math.random()-0.5; });
-    $("status").textContent=free?"今天到期的都答完了，這輪是多練的。":"今天要複習 "+queue.length+" 張";
+    $("status").textContent=(data.lastInstrument==="piano"?(root?"原位　":"轉位　"):"")+(free?"今天到期的都答完了，這輪是多練的。":"今天要複習 "+queue.length+" 張");
     show();
   }
   function show(){
@@ -77,8 +80,8 @@
     $("ok").hidden=$("forgot").hidden=false; $("next").hidden=true;
   }
   function record(ok){
-    var k=side().cards[card];
-    side().cards[card]=D.answer(k, ok, MP.store.today());
+    var k=deck()[card];
+    deck()[card]=D.answer(k, ok, MP.store.today());
     D.save(data).catch(function(){ $("msg").textContent="紀錄存不進瀏覽器。"; });
   }
   function pass(){
@@ -90,7 +93,7 @@
   function forgot(){
     if(revealed) return;
     revealed=true; record(false);
-    P.howTo($("how"), data.lastInstrument, card); $("how").hidden=false;
+    P.howTo($("how"), data.lastInstrument, card, voicing()); $("how").hidden=false;
     $("msg").textContent="照著按，再刷一次。這張等一下會再出現。";
     $("ok").hidden=$("forgot").hidden=true; $("next").hidden=false;
   }
@@ -101,7 +104,7 @@
   $("mic").onclick=function(){
     if(mic) return micOff();
     var b=$("mic"); b.disabled=true;
-    MP.listen.templates(data.lastInstrument).then(function(t){
+    MP.listen.templates(data.lastInstrument, voicing()).then(function(t){
       tpl=t;
       return MP.listen.start(function(vec){
         if(revealed) return;
@@ -118,7 +121,7 @@
     ["answer","按對了就按「按對了」；想不起來按「我忘了」，會寫出按法。"],
     ["mic","也可以開麥克風，刷對了自動換下一張。"]
   ]); };
-  D.load().then(function(v){ data=v; P.instrument(data, reset); deal(); });
+  D.load().then(function(v){ data=v; if(D.PAIRS[q.get("inst")]) data.lastInstrument=q.get("inst"); P.instrument(data, reset); deal(); });
 })();
 </script>
 </body>

@@ -48,6 +48,7 @@
       <button type="button" data-v="root">原位</button>
       <button type="button" data-v="inversion">轉位</button>
     </div>
+    <div class="row"><label for="rhythm">節奏</label><select id="rhythm"><option value="bar">換和弦彈一次</option><option value="beat">右手每拍、左手每小節</option><option value="beat13">右手每拍、左手 1、3 拍</option></select></div>
     <div class="row" data-tour="part"><label for="from">從</label><select id="from"></select><label for="to">到</label><select id="to"></select></div>
     <div class="row" id="builtinRow"><label for="beats">幾拍換</label><select id="beats"><option value="4">4 拍</option><option value="2">2 拍</option></select>
       <label for="bpm">速度</label><select id="bpm"></select></div>
@@ -82,6 +83,7 @@
 <script src="shared/listen.js"></script>
 <script src="shared/falling-notes.js"></script>
 <script src="shared/song.js"></script>
+<script src="shared/course.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
 <script src="shared/log.js"></script>
@@ -95,12 +97,17 @@
   var song=MP.song.BUILTIN, rounds=4, meter=4, bpm=60, practice=null;
   var W=360, H=420, KB=96, HIT=H-KB;
   var cv=$("cv"), g=cv.getContext("2d");
-  var S={ song:"", pct:"60", mode:"wait", hand:"R", voicing:"root", beats:"4", bpm:"60", from:"0", to:"3" };
+  var S={ song:"", pct:"60", mode:"wait", hand:"R", voicing:"root", rhythm:"bar", beats:"4", bpm:"60", from:"0", to:"3" };
   var saved=MP.prefs?MP.prefs.load("piano-fall",S):S;
   Object.keys(S).forEach(function(k){ S[k]=String(saved[k]); });
+  var lv=MP.course.level("piano", +new URLSearchParams(location.search).get("level"));
+  if(lv&&lv.run){
+    if(lv.run.own) S.mode="tempo", S.pct="100";
+    else { ["mode","hand","voicing","rhythm","beats","bpm"].forEach(function(k){ if(lv.run[k]) S[k]=lv.run[k]; }); S.song=""; S.from="0"; S.to="3"; }
+  }
 
   var actx=null, list=[], keys={}, ww=0, loopBeats=0, total=0;
-  var pos=0, last=0, idx=0, errors=0, missed=[], done=[], raf=null, mic=null, tpl=null, clickAt=0, running=false;
+  var pos=0, last=0, idx=0, errors=0, done=[], raf=null, mic=null, tpl=null, clickAt=0, running=false;
 
   function fill(sel, items){
     items.forEach(function(x){ var o=document.createElement("option"); o.value=x[0]; o.textContent=x[1]; sel.appendChild(o); });
@@ -114,7 +121,7 @@
     ["mode","hand","voicing"].forEach(function(id){
       Array.prototype.forEach.call($(id).children,function(x){ x.setAttribute("aria-pressed",String(x.dataset.v===S[id])); });
     });
-    ["from","to","beats","bpm"].forEach(function(id){ $(id).value=S[id]; if(!$(id).value){ $(id).selectedIndex=0; S[id]=$(id).value; } });
+    ["from","to","beats","bpm","rhythm"].forEach(function(id){ $(id).value=S[id]; if(!$(id).value){ $(id).selectedIndex=0; S[id]=$(id).value; } });
     $("voicing").hidden=S.hand==="L";
     var own=song!==MP.song.BUILTIN;
     $("pctRow").hidden=!own; $("builtinRow").hidden=own; $("pct").value=S.pct;
@@ -123,7 +130,7 @@
   ["mode","hand","voicing"].forEach(function(id){
     $(id).addEventListener("click",function(e){ var x=e.target.closest("button"); if(!x) return; S[id]=x.dataset.v; keep(); paintSetup(); });
   });
-  ["from","to","beats","bpm","pct"].forEach(function(id){
+  ["from","to","beats","bpm","pct","rhythm"].forEach(function(id){
     $(id).addEventListener("change",function(){
       S[id]=this.value;
       if(+S.from>+S.to){ if(id==="from") S.to=S.from; else S.from=S.to; }
@@ -190,7 +197,8 @@
     });
     $("chord").textContent=cur.chord;
     $("answer").hidden=S.mode!=="wait"||(!!mic&&cur.notes.length>0);   /* 沒有音符的和弦麥克風判不了，自己按 */
-    $("next").textContent=idx+1<total?"下一個 "+ev(idx+1).chord:"";
+    var n=idx+1; while(n<total&&ev(n).chord===cur.chord) n++;
+    $("next").textContent=n<total?"下一個 "+ev(n).chord:"";
     $("round").textContent="第 "+(roundOf(Math.min(idx,total-1))+1)+" 輪／共 "+rounds+" 輪"+(hidden?"　憑記憶彈":"");
   }
 
@@ -204,9 +212,8 @@
       /* 停在還沒彈對的那一組；全部彈完就讓最後一組走完 */
       if(idx<total) to=Math.min(to, ev(idx).beat);
     } else {
-      /* 跟拍：這一組的時間走完還沒聽到，就算漏了，繼續走 */
+      /* 跟拍：不等人，時間走完就換下一組；漏了哪些結束時再算 */
       while(idx<total && to>=ev(idx).beat+ev(idx).dur){
-        if(mic && !done[idx] && ev(idx).notes.length) missed.push([idx?ev(idx-1).chord:null, ev(idx).chord]);
         idx++;
       }
     }
@@ -248,7 +255,7 @@
   function part(){ return song.bars.slice(+S.from, +S.to+1); }
   function events(chords){
     practice=MP.song.practiceFor(chords);
-    return F.events({ chords:chords, beats:meter, hand:S.hand, voicing:S.voicing, practice:practice });
+    return F.events({ chords:chords, beats:meter, hand:S.hand, voicing:S.voicing, rhythm:S.rhythm, practice:practice });
   }
   function templates(){
     meter=song===MP.song.BUILTIN?+S.beats:song.beats;
@@ -272,13 +279,23 @@
     }
     loopBeats=chords.length*meter; total=list.length*rounds;
     layout();
-    pos=-AHEAD; idx=0; errors=0; missed=[]; done=[]; clickAt=0; running=true;
+    pos=-AHEAD; idx=0; errors=0; done=[]; clickAt=0; running=true;
     last=performance.now()/1000;
     $("setup").hidden=true; $("run").hidden=false; $("msg").textContent="";
     if(MP.wake) MP.wake.on();
     if(MP.log) MP.log.begin("piano-fall");
     MP.clock.fitCanvas(cv,g,W,H,draw);
     frame();
+  }
+  /* 每換一次和弦算一段，段裡聽到一次就算換對 */
+  function missedChanges(){
+    var segs=[], at={};
+    for(var i=0;i<total;i++){
+      var e=ev(i), k=Math.floor(e.beat/meter);
+      if(!at[k]){ at[k]={ chord:e.chord, ok:false, notes:0 }; segs.push(at[k]); }
+      at[k].notes+=e.notes.length; if(done[i]) at[k].ok=true;
+    }
+    return segs.map(function(x,i){ return !x.ok&&x.notes?[i?segs[i-1].chord:null,x.chord]:null; }).filter(Boolean);
   }
   function finish(complete){
     if(!running) return;
@@ -293,8 +310,18 @@
     if(complete && S.mode==="wait") box.textContent=rounds+" 輪彈完，按錯 "+errors+" 次。"+(errors?"":"這組練熟了。");
     else if(complete && !usedMic) box.textContent=rounds+" 輪走完。沒開麥克風，有沒有漏換請自己回想。";
     else if(complete){
+      var missed=missedChanges();
       box.textContent=missed.length?"漏掉 "+missed.length+" 次。":"沒有漏換！";
       MP.song.retry(box,"piano",missed);
+    }
+    var clean=complete && (S.mode==="wait" ? errors===0 : usedMic && !missedChanges().length);
+    if(clean){
+      var own=song!==MP.song.BUILTIN, whole=part().length===song.bars.length;
+      /* 內建進行要四個和弦都練到才算 */
+      if(own||whole) MP.course.pass("piano", MP.course.matching("piano",{ own:own, mode:S.mode, hand:S.hand, voicing:S.voicing,
+        rhythm:S.rhythm, beats:S.beats, bpm:bpm, pct:S.pct, whole:whole })).then(function(ns){
+        if(ns.length) box.appendChild(document.createElement("p")).textContent="第 "+ns.join("、")+" 關過了！";
+      });
     }
     window.scrollTo(0,0);
   }

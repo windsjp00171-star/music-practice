@@ -20,8 +20,8 @@
 
   function empty(){
     return { version: 1, lastInstrument: "guitar",
-             guitar: { cards: {}, switchScores: [], strumScores: [] },
-             piano:  { cards: {}, switchScores: [] } };
+             guitar: { cards: {}, switchScores: [], strumScores: [], levels: {} },
+             piano:  { cards: {}, rootCards: {}, switchScores: [], levels: {} } };
   }
 
   /* 存下來的資料一律整理過才用；缺的補空的 */
@@ -31,11 +31,18 @@
     if(v.lastInstrument === "piano") out.lastInstrument = "piano";
     ["guitar", "piano"].forEach(function(i){
       var s = v[i] || {};
-      CHORDS.forEach(function(c){
-        var k = s.cards && s.cards[c];
-        if(k && k.box >= 1 && k.box <= 5 && /^\d{4}-\d\d-\d\d$/.test(k.dueAt))
-          out[i].cards[c] = { box: Math.floor(k.box), dueAt: k.dueAt, streak: k.streak > 0 ? Math.floor(k.streak) : 0 };
+      Object.keys(out[i]).filter(function(key){ return key === "cards" || key === "rootCards"; }).forEach(function(key){
+        CHORDS.forEach(function(c){
+          var k = s[key] && s[key][c];
+          if(k && k.box >= 1 && k.box <= 5 && /^\d{4}-\d\d-\d\d$/.test(k.dueAt))
+            out[i][key][c] = { box: Math.floor(k.box), dueAt: k.dueAt, streak: k.streak > 0 ? Math.floor(k.streak) : 0 };
+        });
       });
+      for(var n = 1; n <= 12; n++){
+        var p = s.levels && s.levels[n];
+        if(p && /^\d{4}-\d\d-\d\d$/.test(p.passedAt)) out[i].levels[n] = { passedAt: p.passedAt };
+      }
+      if(s.tries && s.tries.n >= 1 && Array.isArray(s.tries.days)) out[i].tries = { n: s.tries.n, days: s.tries.days.slice(-5) };
       out[i].switchScores = (Array.isArray(s.switchScores) ? s.switchScores : []).filter(validScore);
       if(i === "guitar") out[i].strumScores = (Array.isArray(s.strumScores) ? s.strumScores : []).filter(function(x){
         return !!x && typeof x.pattern === "string" && x.bpm > 0 && x.rate >= 0 && x.rate <= 100 &&

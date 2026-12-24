@@ -6,8 +6,8 @@
   "use strict";
   var MP = global.MP = global.MP || {};
 
-  function notes(inst, name){
-    if(inst === "piano") return MP.chords.PIANO_PRACTICE.inversion[name];
+  function notes(inst, name, voicing){
+    if(inst === "piano") return MP.chords.PIANO_PRACTICE[voicing || "inversion"][name];
     var out = [];
     MP.chords.GUITAR_SHAPES[name].frets.forEach(function(f, i){
       if(f !== null) out.push(MP.chords.GUITAR_TUNING[i] + f);
@@ -15,15 +15,15 @@
     return out;
   }
 
-  function templates(inst){
-    var group = inst === "piano" ? "pianoInv" : "guitar";
+  function templates(inst, voicing){
+    var group = inst !== "piano" ? "guitar" : voicing === "root" ? "pianoRoot" : "pianoInv";
     return MP.store.get("mic-test-v1").catch(function(){ return null; }).then(function(saved){
       var out = {};
       MP.drill.CHORDS.forEach(function(n){
         var cal = saved && saved[group] && saved[group].cal && saved[group].cal[n];
         out[n] = cal && cal.length
           ? MP.chroma.average(cal.map(function(s){ return MP.chroma.chroma(s.semi); }))
-          : MP.chroma.templateFromNotes(notes(inst, n));
+          : MP.chroma.templateFromNotes(notes(inst, n, voicing));
       });
       return out;
     });

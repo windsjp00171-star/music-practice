@@ -244,6 +244,11 @@
           (side.strumScores || []).forEach(function(x){
             out.push("- " + x.date + "　刷弦 " + (x.pattern === "worship" ? "敬拜刷法" : "四下下刷") + "　BPM " + x.bpm + "　" + x.rate + "%");
           });
+          var passed = Object.keys(side.levels || {});
+          if(passed.length) out.push("- 過關：第 " + passed.join("、") + " 關");
+          Object.keys(side.rootCards || {}).forEach(function(c){
+            out.push("- 閃卡（原位）" + c + "：第 " + side.rootCards[c].box + " 盒");
+          });
           out.push("");
         });
 
