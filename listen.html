@@ -6,7 +6,12 @@
 <title>聽我彈</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,9 +91,16 @@
                 background:var(--ink-3); border-radius:1px; }
   .meter .center{ position:absolute; top:12px; left:50%; width:2px; height:18px;
                   background:var(--dim); transform:translateX(-50%); }
-  .meter .needle{ position:absolute; top:6px; width:3px; height:30px;
+  /* 指針位置用 transform 不用 left。
+     left 每改一次就觸發 layout → paint → composite，而這支指針是麥克風開著時
+     每一幀都在更新的（一秒 60 次），等於整個調音過程都在重排版面。
+     transform 走合成器，不碰 layout。
+     水平位移量是「軌道寬度的百分比」，而 translateX 的 % 是相對自己的寬度（3px），
+     所以偏移量在 JS 端換算成 px，見 setRead()。 */
+  .meter .needle{ position:absolute; top:6px; left:50%; width:3px; height:30px;
                   background:var(--amber); border-radius:2px;
-                  transform:translateX(-50%); transition:left .08s linear; }
+                  transform:translateX(-50%); transition:transform .08s linear;
+                  will-change:transform; }
   .meter .needle.ok{ background:var(--good); }
   .meter .scale{ display:flex; justify-content:space-between; margin-top:26px;
                  font-size:10px; color:var(--dim); font-family:"Archivo",sans-serif; }
@@ -163,6 +175,9 @@
 
 <script src="shared/chords.js"></script>
 <script src="shared/pitch.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -171,6 +186,10 @@
     document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
+
+  /* 防止螢幕睡著與練習日誌是加分項，載入失敗就退成無動作，頁面照常用 */
+  MP.wake = MP.wake || { on:function(){}, off:function(){} };
+  MP.log  = MP.log  || { begin:function(){}, end:function(){} };
   var $=function(id){ return document.getElementById(id); };
 
   var OPEN=MP.chords.GUITAR_TUNING;          // 第6弦 → 第1弦 MIDI
@@ -217,6 +236,8 @@
     MP.pitch.requestMic().then(function(h){
       mic=h; ctx=h.ctx; analyser=h.analyser; buf=h.buf;
       live=true;
+      MP.wake.on();                   // 調音時兩手都在琴上，別讓螢幕暗掉
+      MP.log.begin("listen");
       $("gate").innerHTML="";
       $("main").classList.remove("hidden");
       $("mic").textContent="關閉麥克風";
@@ -233,6 +254,8 @@
 
   function stopMic(){
     live=false;
+    MP.wake.off();
+    MP.log.end();
     cancelAnimationFrame(raf);
     MP.pitch.releaseMic(mic);
     mic=null; ctx=null; analyser=null; buf=null;
@@ -266,7 +289,7 @@
   function meter(id){
     var d=document.createElement("div"); d.className="meter";
     d.innerHTML='<div class="rail"></div><div class="center"></div>'+
-      '<div class="needle" id="'+id+'" style="left:50%"></div>'+
+      '<div class="needle" id="'+id+'"></div>'+
       '<div class="scale"><span>−50</span><span>0</span><span>+50</span></div>';
     return d;
   }
@@ -395,7 +418,7 @@
     if(!d){
       el.className="note dim"; el.textContent="—";
       hz.textContent="等待聲音";
-      if(nd){ nd.style.left="50%"; nd.classList.remove("ok"); }
+      if(nd){ nd.style.transform="translateX(-50%)"; nd.classList.remove("ok"); }
       return;
     }
     var m=ftom(d.freq), ref = targetMidi===undefined ? Math.round(m) : targetMidi;
@@ -405,7 +428,9 @@
     hz.textContent=d.freq.toFixed(1)+" Hz　"+(cents>0?"+":"")+cents+" 音分";
     if(nd){
       var p=Math.max(-50,Math.min(50,cents));
-      nd.style.left=(50+p)+"%";
+      /* p 是 ±50 音分 → ±半個軌道寬。軌道就是 .meter 本身的寬度。 */
+      var railW=nd.parentNode.clientWidth || 0;
+      nd.style.transform="translateX(-50%) translateX("+(p/100*railW).toFixed(1)+"px)";
       nd.classList.toggle("ok", Math.abs(cents)<=5);
     }
     return cents;

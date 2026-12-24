@@ -6,7 +6,12 @@
 <title>和弦轉換練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -324,6 +329,10 @@
 <script src="shared/theory.js"></script>
 <script src="shared/audio.js"></script>
 <script src="shared/clock.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -333,24 +342,59 @@
     return;
   }
 
+  /* 記設定與防止螢幕睡著都是加分項，不是練習的必要條件。
+     這兩個檔載入失敗就退成無動作，頁面照常用。 */
+  MP.prefs = MP.prefs || { load:function(n,d){ return d; }, save:function(){} };
+  MP.wake  = MP.wake  || { on:function(){}, off:function(){} };
+  MP.log   = MP.log   || { begin:function(){}, end:function(){} };
+
   var NAMES   = ["A","Am","B","Bm","C","D","Dm","E","Em","F","G"];
   var ON_INIT = ["A","D","E","Em","G"];
   /* 級數 → 和弦改由 shared/theory.js 計算：十二個 key 都對，
      F / Bb / Eb / Ab 用降記號，而且多了第七級。 */
   var DEGREES = MP.theory.DEGREES;
 
+  /* ---------- 上次的設定 ----------
+     速度、拍號、幾小節換一次、模式、key、按法顯示、和弦池——
+     每次進來都重設一次是最日常的摩擦，所以記起來（shared/prefs.js）。
+     和弦池存成陣列，S 裡面才轉回 Set。
+     樂器仍以網址的 ?inst= 為準，那是 index 的「今天練什麼」。 */
+  var P = MP.prefs.load("chord-trainer", {
+    bpm: 70, beats: 4, span: 2, mode: "name", key: "G", show: "always",
+    onName: ON_INIT.slice(), onDegree: ["1","4","5","6m"]
+  });
+
+  /* 存下來的值可能來自舊版或被改壞，一律檢查過才用 */
+  function oneOf(v, list, fallback){ return list.indexOf(v) >= 0 ? v : fallback; }
+  function poolSet(saved, all, fallback){
+    var ok = saved.filter(function(t){ return all.indexOf(t) >= 0; });
+    return new Set(ok.length >= 2 ? ok : fallback);
+  }
+
   var S = {
-    bpm: 70,
-    beats: 4,
-    span: 2,
-    mode: "name",
-    key: "G",
+    bpm: (typeof P.bpm === "number" && P.bpm >= 40 && P.bpm <= 180) ? P.bpm : 70,
+    beats: oneOf(P.beats, [3,4], 4),
+    span: oneOf(P.span, [1,2,4], 2),
+    mode: oneOf(P.mode, ["name","degree"], "name"),
+    key: oneOf(P.key, MP.theory.KEYS, "G"),
     reveal: false,
-    show: "always",
+    show: oneOf(P.show, ["always","pre","off"], "always"),
     inst: /[?&]inst=piano/.test(location.search) ? "piano" : "guitar",
-    on: { name: new Set(ON_INIT), degree: new Set(["1","4","5","6m"]) },
+    on: {
+      name:   poolSet(P.onName,   NAMES,   ON_INIT),
+      degree: poolSet(P.onDegree, DEGREES, ["1","4","5","6m"])
+    },
     running: false
   };
+
+  function remember(){
+    MP.prefs.save("chord-trainer", {
+      bpm: S.bpm, beats: S.beats, span: S.span, mode: S.mode, key: S.key,
+      show: S.show,
+      onName:   Array.from(S.on.name),
+      onDegree: Array.from(S.on.degree)
+    });
+  }
 
   var $ = function(id){ return document.getElementById(id); };
   var el = {
@@ -521,6 +565,7 @@
   }
 
   function writeNote(){
+    remember();                     // 所有設定改動都會經過這裡
     var n = S.on[S.mode].size;
     var barSec = (60/S.bpm) * S.beats * S.span;
     el.note.innerHTML = S.mode === "name"
@@ -616,6 +661,8 @@
     if(!pool().length) return;
 
     S.running = true;
+    MP.wake.on();                      // 節拍器在響的時候別讓螢幕暗掉
+    MP.log.begin("chord-trainer");
     el.run.textContent = "停止";
     el.run.classList.add("is-on");
 
@@ -630,6 +677,8 @@
 
   function stop(){
     S.running = false;
+    MP.wake.off();
+    MP.log.end();
     el.run.textContent = "開始";
     el.run.classList.remove("is-on");
     if(beatClock) beatClock.stop();
@@ -644,6 +693,12 @@
   function toggle(){ S.running ? stop() : start(); }
 
   /* ---------- 控制 ---------- */
+
+  function setSeg(id, v){
+    Array.prototype.forEach.call($(id).children, function(x){
+      x.setAttribute("aria-pressed", x.dataset.v === String(v) ? "true" : "false");
+    });
+  }
 
   function segment(id, apply){
     var box = $(id);
@@ -708,6 +763,7 @@
   segment("showseg", function(v){
     S.show = v;
     el.instField.classList.toggle("hidden", v === "off");
+    remember();
     if(!S.running) paint(null, null);
   });
 
@@ -724,11 +780,20 @@
   });
 
   /* ---------- 啟動 ---------- */
+
+  /* 控制列要對齊還原出來的設定，否則畫面顯示 4/4，實際跑的卻是上次的 3/4 */
+  setSeg("meter", S.beats);
+  setSeg("span", S.span);
+  setSeg("mode", S.mode);
+  setSeg("showseg", S.show);
+  el.keyField.classList.toggle("hidden", S.mode !== "degree");
+  el.revealField.classList.toggle("hidden", S.mode !== "degree");
+  el.instField.classList.toggle("hidden", S.show === "off");
+
   buildLamps();
   buildPool();
   paint(null, null);
-  writeNote();
-  setBpm(70);
+  setBpm(S.bpm);                       // 內含 writeNote()
 
   /* 按法圖的樂器跟著 index.html 的「今天練什麼」 */
   Array.prototype.forEach.call($("instseg").children,function(x){

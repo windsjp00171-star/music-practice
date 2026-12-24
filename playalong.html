@@ -6,7 +6,12 @@
 <title>跟著彈</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -181,6 +186,9 @@
 <script src="shared/audio.js"></script>
 <script src="shared/clock.js"></script>
 <script src="shared/timing.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
 <script>
 (function(){
   "use strict";
@@ -189,6 +197,11 @@
     document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/ 下的共用檔案）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
+
+  /* 記設定與防止螢幕睡著都是加分項，載入失敗就退成無動作，頁面照常用 */
+  MP.prefs = MP.prefs || { load:function(n,d){ return d; }, save:function(){} };
+  MP.wake  = MP.wake  || { on:function(){}, off:function(){} };
+  MP.log   = MP.log   || { begin:function(){}, end:function(){} };
   var $=function(id){ return document.getElementById(id); };
 
   /* ---------- 曲目 ---------- */
@@ -229,7 +242,19 @@
     return derived[name];
   }
 
-  var S={ song:"prog145", bpm:72, back:"click", mic:"off", running:false };
+  /* ---------- 上次的設定 ----------
+     彈哪一首、速度、伴奏。刻意不記麥克風開關：記住「開」的話一進頁面就跳權限視窗。 */
+  var P=MP.prefs.load("playalong", { song:"prog145", bpm:72, back:"click" });
+  /* 存的若是「我的曲目」，那份清單是非同步載入的，這時還查不到。
+     先用內建曲目頂著，等 loadMine 回來再換過去。 */
+  var wantSong = SONGS[P.song] ? null : P.song;
+  var S={
+    song: SONGS[P.song] ? P.song : "prog145",
+    bpm: (typeof P.bpm==="number" && P.bpm>=40 && P.bpm<=160) ? P.bpm : 72,
+    back: ["click","guitar","piano"].indexOf(P.back) >= 0 ? P.back : "click",
+    mic:"off", running:false
+  };
+  function remember(){ MP.prefs.save("playalong", { song:S.song, bpm:S.bpm, back:S.back }); }
 
   /* ---------- 音訊 ---------- */
   var ctx=null, out=null;
@@ -470,6 +495,8 @@
   function start(){
     A();
     S.running=true;
+    MP.wake.on();                     // 手在琴上、沒人碰螢幕，別讓它暗掉
+    MP.log.begin("playalong");
     $("run").textContent="停止"; $("run").classList.add("on");
     sBeat=0; sBar=-1; queue.length=0;
     var nextT=ctx.currentTime+0.15;
@@ -482,6 +509,8 @@
   }
   function stop(){
     S.running=false;
+    MP.wake.off();
+    MP.log.end();
     $("run").textContent="開始"; $("run").classList.remove("on");
     if(beatClock) beatClock.stop();
     cancelAnimationFrame(raf); queue.length=0;
@@ -508,7 +537,7 @@
       fn(b.dataset.v);
     });
   }
-  seg("back",function(v){ S.back=v; });
+  seg("back",function(v){ S.back=v; remember(); });
   function setMic(v){
     S.mic=v;
     Array.prototype.forEach.call($("micseg").children,function(x){
@@ -522,8 +551,9 @@
     paintFeedback();
   });
 
-  $("bu").addEventListener("click",function(){ S.bpm=Math.min(160,S.bpm+2); $("bv").textContent=S.bpm; });
-  $("bd").addEventListener("click",function(){ S.bpm=Math.max(40,S.bpm-2); $("bv").textContent=S.bpm; });
+  function setBpm(v){ S.bpm=Math.max(40,Math.min(160,v)); $("bv").textContent=S.bpm; remember(); }
+  $("bu").addEventListener("click",function(){ setBpm(S.bpm+2); });
+  $("bd").addEventListener("click",function(){ setBpm(S.bpm-2); });
 
   var sel=$("song");
 
@@ -553,6 +583,7 @@
     /* 自建曲目自己帶速度，選到就套用——省得每次手動調 */
     var sg=song();
     if(sg && sg.bpm){ S.bpm=sg.bpm; $("bv").textContent=S.bpm; }
+    remember();
     buildLamps(); paintMeta(); paintChart(); restart();
   });
 
@@ -564,9 +595,23 @@
       "　·　"+sg.note;
   }
 
+  /* 控制列要對齊還原出來的設定 */
+  setMic(S.mic); $("bv").textContent=S.bpm;
+  Array.prototype.forEach.call($("back").children,function(x){
+    x.setAttribute("aria-pressed", x.dataset.v===S.back?"true":"false");
+  });
+
   buildLamps(); paintMeta(); paintChart(); paintFeedback();
 
   loadMine().then(function(){
+    /* 上次彈的是自己打的譜，這時才查得到 */
+    if(wantSong && MINE[wantSong]){
+      S.song=wantSong;
+      var sg=MINE[wantSong];
+      if(sg.bpm){ S.bpm=sg.bpm; $("bv").textContent=S.bpm; }
+      buildLamps(); paintMeta(); paintChart();
+    }
+    wantSong=null;
     buildSongList();
     if(!Object.keys(MINE).length){
       var m=$("meta");

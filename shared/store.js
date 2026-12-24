@@ -26,7 +26,9 @@
   var KEYS = {
     progress:  "practice-progress-v1",
     fingering: "fingering-notes-v1",
-    songs:     "songs-local-v1"
+    songs:     "songs-local-v1",
+    log:       "practice-log-v1",     // 日期 → 模組 → 秒數
+    best:      "practice-best-v1"     // 練習 → 彈得乾淨的最高速度
   };
 
   /* file:// 底下所有本機 HTML 共用同一個 origin，加前綴避免跟別的工具撞名 */
@@ -109,15 +111,32 @@
   function stripTags(s){ return String(s).replace(/<[^>]*>/g, ""); }
   function oneLine(s){ return String(s).replace(/\s*\n+\s*/g, " / ").trim(); }
 
+  /* 秒 → 「1 小時 05 分」／「23 分」。不到一分鐘的就寫「不到 1 分」。 */
+  function mins(sec){
+    var m = Math.round(sec / 60);
+    if(m < 1) return "不到 1 分";
+    if(m < 60) return m + " 分";
+    return Math.floor(m / 60) + " 小時 " + String(m % 60).padStart(2, "0") + " 分";
+  }
+
+  /* 模組中文名放在 shared/log.js。這裡不複製一份，也不硬性相依：
+     log.js 沒載入就退回原始 key，匯出仍然讀得懂。 */
+  function modLabel(k){
+    var map = (MP.log && MP.log.MODULE_LABEL) || {};
+    return map[k] || k;
+  }
+
   /* 把進度、註記與自建曲庫寫成一份可離線閱讀的 markdown。
      opts.stages = { guitar:[{h,c}], piano:[{h,c}] }   關卡標題由呼叫端提供 */
   function exportMarkdown(opts){
     opts = opts || {};
     var stages = opts.stages || {};
 
-    return Promise.all([get(KEYS.progress), get(KEYS.fingering), get(KEYS.songs)])
+    return Promise.all([get(KEYS.progress), get(KEYS.fingering), get(KEYS.songs),
+                        get(KEYS.log), get(KEYS.best)])
       .then(function(res){
         var progress = res[0], notes = res[1] || {}, songs = res[2] || [];
+        var log = res[3] || {}, best = res[4] || {};
         var out = [];
 
         out.push("# 樂器練習紀錄");
@@ -168,6 +187,46 @@
             out.push("");
           });
         }
+
+        /* ---- 練習日誌 ----
+           照日期由近到遠列。刻意不算連續天數，也不標「斷了」。 */
+        var days = Object.keys(log).sort().reverse();
+        var totalSec = 0;
+        days.forEach(function(d){
+          Object.keys(log[d]).forEach(function(m){ totalSec += log[d][m]; });
+        });
+
+        out.push("## 練習日誌　" + days.length + " 天　" + mins(totalSec));
+        out.push("");
+        if(!days.length){
+          out.push("（還沒有練習紀錄）");
+          out.push("");
+        } else {
+          days.forEach(function(d){
+            var mods = log[d], sum = 0;
+            Object.keys(mods).forEach(function(m){ sum += mods[m]; });
+            out.push("- **" + d + "**　" + mins(sum) + "　" +
+                     Object.keys(mods).map(function(m){
+                       return modLabel(m) + " " + mins(mods[m]);
+                     }).join("、"));
+          });
+          out.push("");
+        }
+
+        /* ---- 個人最佳 ---- */
+        var bestKeys = Object.keys(best);
+        out.push("## 彈得乾淨的最高速度");
+        out.push("");
+        if(!bestKeys.length){
+          out.push("（還沒有紀錄。命中率達 90% 以上的那一輪才會記。）");
+        } else {
+          bestKeys.sort().forEach(function(k){
+            var b = best[k];
+            out.push("- **" + (b.name || k) + "**　BPM " + b.bpm +
+                     "　命中率 " + b.rate + "%　（" + b.on + "）");
+          });
+        }
+        out.push("");
 
         /* ---- 自建曲庫 ---- */
         out.push("## 我的曲目");

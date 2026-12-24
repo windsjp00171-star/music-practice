@@ -6,7 +6,12 @@
 <title>練習進度</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- 字體不擋畫面：media="print" 讓它以非阻擋方式載入，載好再切成 all。
+     沒有這一層的話，網路差的時候整頁會空白等這個外部 CSS——琴房、教會正是
+     最需要離線的場合，實測可以卡十秒以上，而本機檔案全部都在 20ms 內就緒。
+     字體沒到就先用系統字（各處 font-family 都有 fallback），到了再換上。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#121A18">
 <meta name="mobile-web-app-capable" content="yes">
@@ -156,7 +161,9 @@
       x.setAttribute("aria-pressed", x.dataset.v === inst ? "true" : "false");
     });
     var back = document.querySelector(".mp-back");
-    if(back) back.href = "index.html" + (inst === "piano" ? "?inst=piano" : "");
+    /* 木吉他也明寫 ?inst=guitar：空字串會讓 index 以為「沒指定」而改用記住的值，
+       在這裡切成木吉他、返回後卻跳回鋼琴 */
+    if(back) back.href = "index.html?inst=" + inst;
   }
 
   var $=function(id){ return document.getElementById(id); };
