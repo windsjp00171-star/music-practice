@@ -13,25 +13,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{
-    background:var(--ink); color:var(--paper);
+    background:var(--bg); color:var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     -webkit-font-smoothing:antialiased; padding-bottom:40px;
   }
@@ -39,59 +39,59 @@
 
   header{ padding:16px 0 12px; border-bottom:1px solid var(--line);
           display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
-  .run{ background:var(--paper); color:var(--ink); border:none; border-radius:9px;
-        padding:10px 22px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
-  .run.on{ background:var(--amber); color:#241703; }
-  .run:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  h1{ font-size:18px; font-weight:700; letter-spacing:.08em; }
+  .run{ background:var(--fg); color:var(--bg); border:none; border-radius:9px;
+        padding:10px 22px; font-family:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+  .run.on{ background:var(--mark); color:#111418; }
+  .run:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
 
   .picker{ display:flex; align-items:center; gap:10px; margin:14px 0 6px; flex-wrap:wrap; }
-  .picker label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
-  select{ background:var(--ink-3); color:var(--paper); border:1px solid var(--line);
-          border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13.5px; cursor:pointer; }
-  select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
-  .meta{ font-size:11.5px; color:var(--dim); line-height:1.7; margin-bottom:10px; }
+  .picker label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
+  select{ background:var(--fill); color:var(--fg); border:1px solid var(--line);
+          border-radius:8px; padding:8px 11px; font-family:inherit; font-size:16px; cursor:pointer; }
+  select:focus{ outline:2px solid var(--fg); outline-offset:1px; }
+  .meta{ font-size:15px; color:var(--dim); line-height:1.7; margin-bottom:10px; }
 
   canvas{ display:block; width:100%; border:1px solid var(--line);
-          border-radius:12px; background:var(--ink-2); }
+          border-radius:12px; background:var(--surface); }
 
-  .fb{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px;
+  .fb{ background:var(--surface); border:1px solid var(--line); border-radius:12px;
        padding:14px 15px; margin-top:12px; }
   .fbrow{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
   .fbrow:last-of-type{ margin-bottom:0; }
-  .fblab{ font-size:12px; color:var(--dim); }
-  .fbval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:17px;
+  .fblab{ font-size:15px; color:var(--dim); }
+  .fbval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:20px;
           font-variant-numeric:tabular-nums; }
-  .fbval.ok{ color:var(--good); } .fbval.off{ color:var(--amber); } .fbval.bad{ color:var(--bad); }
-  .fbnote{ font-size:12px; color:var(--dim); line-height:1.7; margin-top:10px;
+  .fbval.ok{ color:var(--good); } .fbval.off{ color:var(--fg); } .fbval.bad{ color:var(--bad); }
+  .fbnote{ font-size:15px; color:var(--dim); line-height:1.7; margin-top:10px;
            padding-top:10px; border-top:1px solid var(--line); }
 
   .panel{ border-top:1px solid var(--line); margin-top:16px; padding-top:14px;
           display:flex; flex-direction:column; gap:13px; }
   .row{ display:flex; flex-wrap:wrap; align-items:center; gap:11px 20px; }
   .field{ display:flex; align-items:center; gap:9px; }
-  .field > label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
-  .step{ width:40px; height:40px; border-radius:8px; background:var(--ink-3);
-         color:var(--paper); border:1px solid var(--line); cursor:pointer; font-size:16px; }
+  .field > label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
+  .step{ width:40px; height:40px; border-radius:8px; background:var(--fill);
+         color:var(--fg); border:1px solid var(--line); cursor:pointer; font-size:18px; }
   .step:hover{ background:var(--line); }
   .bv{ font-family:"Archivo",sans-serif; font-weight:700; font-size:22px;
        min-width:56px; text-align:center; font-variant-numeric:tabular-nums; }
   .seg{ display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .seg button{ background:transparent; color:var(--dim); border:none;
-               border-right:1px solid var(--line); padding:8px 12px; font-size:12.5px;
+               border-right:1px solid var(--line); padding:8px 12px; font-size:15px;
                cursor:pointer; font-family:inherit; }
   .seg button:last-child{ border-right:none; }
-  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
-  .seg button:focus-visible{ outline:2px solid var(--amber); outline-offset:-2px; }
+  .seg button[aria-pressed="true"]{ background:var(--fg); color:var(--bg); font-weight:700; }
+  .seg button:focus-visible{ outline:2px solid var(--fg); outline-offset:-2px; }
 
-  .err{ background:rgba(216,105,94,.1); border-left:2px solid var(--bad);
-        border-radius:0 7px 7px 0; padding:11px 13px; font-size:12.5px;
-        line-height:1.75; color:#F0D6D2; }
+  .err{ background:rgba(179,38,30,.1); border-left:2px solid var(--bad);
+        border-radius:0 7px 7px 0; padding:11px 13px; font-size:15px;
+        line-height:1.75; color:#5C120E; }
   .err b{ color:var(--bad); }
   .err code{ font-family:"Archivo",monospace; background:rgba(0,0,0,.25);
              padding:1px 5px; border-radius:3px; }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -162,7 +162,7 @@
   "use strict";
 
   if(!window.MP||!MP.theory||!MP.store||!MP.pitch||!MP.audio||!MP.clock||!MP.timing){
-    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/pitch.js、shared/audio.js、shared/clock.js、shared/timing.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/pitch.js、shared/audio.js、shared/clock.js、shared/timing.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
 
@@ -461,7 +461,7 @@
     var loopSec = x.len*sp;
 
     // 拍線
-    g.strokeStyle="#1E2A27"; g.lineWidth=1;
+    g.strokeStyle="#D5D9DE"; g.lineWidth=1;
     for(var k=0;k<=S.lead+1;k++){
       var bt=Math.ceil(t/sp)*sp+k*sp;
       var y=HIT-(bt-t)*P;
@@ -480,11 +480,11 @@
           if(m<LO||m>HI) return;
           var k=keyX(m);
           var y0=Math.max(top,-20), y1=Math.min(bot,HIT);
-          g.fillStyle = k.black ? "#C8862A" : "#D9D4C6";
-          if(bot>HIT-4 && top<HIT) g.fillStyle = k.black ? "var(--amber)" : "#F2EFE6";
+          g.fillStyle = k.black ? "#4A525B" : "#C3C8CE";
+          if(bot>HIT-4 && top<HIT) g.fillStyle = k.black ? "#E0A800" : "#FFE14D";
           rr(k.x+1.5, y0, k.w-3, Math.max(3,y1-y0), 4);
           if(y1-y0>22){
-            g.fillStyle="#1A1206"; g.font="700 11px Archivo, sans-serif";
+            g.fillStyle=k.black?"#FFFFFF":"#111418"; g.font="700 15px Archivo, sans-serif";
             g.textAlign="center";
             g.fillText(e.f[i], k.x+k.w/2, y1-8);
           }
@@ -492,15 +492,15 @@
         // 和弦名
         if(e.label && bot>0 && bot<HIT+30){
           var kk=keyX(e.n[0]);
-          g.fillStyle="#7E8C87"; g.font="600 11px 'Noto Sans TC', sans-serif";
-          g.textAlign="left";
-          g.fillText(e.label, Math.min(kk.x, W-56), Math.min(bot-6, HIT-6));
+          g.fillStyle="#111418"; g.font="600 15px 'Noto Sans TC', sans-serif";
+          g.textAlign="right";
+          g.fillText(e.label, Math.max(kk.x-3, 40), Math.min(bot-6, HIT-6));
         }
       });
     }
 
     // 判定線
-    g.strokeStyle="#E9A63C"; g.lineWidth=2;
+    g.strokeStyle="#111418"; g.lineWidth=4;
     g.beginPath(); g.moveTo(0,HIT); g.lineTo(W,HIT); g.stroke();
 
     drawKeyboard(t, sp, loopSec);
@@ -520,17 +520,18 @@
       });
     }
     whites.forEach(function(m,i){
-      g.fillStyle = lit[m] ? "#E9A63C" : "#F2EFE6";
+      g.fillStyle = lit[m] ? "#FFE14D" : "#FFFFFF";
       g.fillRect(i*WW+1, HIT+3, WW-2, KBH-6);
+      g.strokeStyle="#111418"; g.lineWidth=1; g.strokeRect(i*WW+1, HIT+3, WW-2, KBH-6);
       if(m%12===0){
-        g.fillStyle="#8A8578"; g.font="600 10px Archivo, sans-serif"; g.textAlign="center";
+        g.fillStyle="#4A525B"; g.font="600 14px Archivo, sans-serif"; g.textAlign="center";
         g.fillText("C"+(Math.floor(m/12)-1), i*WW+WW/2, HIT+KBH-12);
       }
     });
     for(var m=LO;m<=HI;m++){
       if(WHITE_PC.indexOf(m%12)>=0) continue;
       var k=keyX(m);
-      g.fillStyle = lit[m] ? "#E9A63C" : "#121A18";
+      g.fillStyle = lit[m] ? "#E0A800" : "#111418";
       g.fillRect(k.x, HIT+3, k.w, KBH*0.62);
     }
   }

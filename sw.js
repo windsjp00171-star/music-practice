@@ -20,7 +20,7 @@
    注意：Service Worker 只在 https:// 或 localhost 下運作，
    file:// 不會註冊——那是瀏覽器規則，不是設定問題。 */
 
-var VERSION = "v15";
+var VERSION = "v16";
 var CACHE = "music-practice-" + VERSION;
 
 /* 等網路多久就改用快取（毫秒）。網路正常時根本碰不到這個值。 */
@@ -45,7 +45,7 @@ var SHELL = [
   "./log.html",
   "./mic-test.html",
   "./shared/tokens.css",
-  "./shared/skin.css",
+  "./shared/chart.css",
   "./shared/theory.js",
   "./shared/chords.js",
   "./shared/pitch.js",

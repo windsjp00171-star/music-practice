@@ -13,25 +13,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{
-    background:var(--ink); color:var(--paper);
+    background:var(--bg); color:var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     -webkit-font-smoothing:antialiased;
     padding-bottom:64px;
@@ -39,10 +39,10 @@
   .wrap{ max-width:780px; margin:0 auto; padding:0 20px; }
 
   /* ---------- 標頭 ---------- */
-  header{ padding:44px 0 26px; }
+  header{ padding:24px 0 18px; }
   .eyebrow{
     font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:10.5px; letter-spacing:.34em; color:var(--amber);
+    font-size:15px; letter-spacing:.34em; color:var(--fg);
     text-transform:uppercase; margin-bottom:14px;
   }
   h1{
@@ -51,10 +51,10 @@
     letter-spacing:-.01em; line-height:1;
   }
   .lede{
-    font-size:13.5px; color:#AFBAB5; line-height:1.9;
+    font-size:16px; color:#4A525B; line-height:1.9;
     margin-top:16px; max-width:52ch;
   }
-  .lede b{ color:var(--paper); font-weight:500; }
+  .lede b{ color:var(--fg); font-weight:500; }
 
   .rule{
     height:1px; margin:30px 0 0;
@@ -65,40 +65,37 @@
   .pick{ margin:30px 0 8px; }
   .picklabel{
     font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:10px; letter-spacing:.28em; color:var(--dim);
+    font-size:15px; letter-spacing:.28em; color:var(--dim);
     text-transform:uppercase; margin-bottom:12px;
   }
   .instgrid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .instgrid button{
     position:relative; overflow:hidden;
     display:flex; flex-direction:column; align-items:flex-start; gap:5px;
-    background:var(--ink-2); color:var(--dim);
-    border:1px solid var(--line); border-radius:14px;
+    background:var(--surface); color:var(--dim);
+    border:1.5px solid var(--fg); border-radius:var(--radius);
     padding:16px 18px; cursor:pointer; font-family:inherit; text-align:left;
   }
   .instgrid button .big{
-    font-size:16px; font-weight:700; letter-spacing:.04em; color:inherit;
+    font-size:18px; font-weight:700; letter-spacing:.04em; color:inherit;
   }
-  .instgrid button .sub{ font-size:11.5px; color:var(--dim); letter-spacing:.02em; }
+  .instgrid button .sub{ font-size:15px; color:var(--dim); letter-spacing:.02em; }
   .instgrid button[aria-pressed="true"]{
-    background:var(--paper); color:var(--ink); border-color:var(--paper);
+    background:var(--mark); color:var(--fg); border-color:var(--fg);
   }
-  .instgrid button[aria-pressed="true"] .sub{ color:#4A5A55; }
-  .instgrid button[aria-pressed="true"]::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
-    background:var(--amber);
-  }
-  .pickhint{ font-size:11.5px; color:var(--dim); line-height:1.7; margin-top:11px; }
+  .instgrid button[aria-pressed="true"] .sub{ color:var(--fg); }
+
+  .pickhint{ font-size:15px; color:var(--dim); line-height:1.7; margin-top:11px; }
 
   /* ---------- 分組 ---------- */
   .group{ margin-top:34px; }
   .grouphead{ display:flex; align-items:center; gap:12px; margin-bottom:13px; }
   .groupno{
-    font-family:"Archivo",sans-serif; font-weight:800; font-size:11px;
-    color:var(--amber); letter-spacing:.1em; flex:0 0 auto;
+    font-family:"Archivo",sans-serif; font-weight:800; font-size:15px;
+    color:var(--fg); letter-spacing:.1em; flex:0 0 auto;
   }
   .grouplabel{
-    font-size:12.5px; font-weight:700; letter-spacing:.16em; color:var(--paper);
+    font-size:15px; font-weight:700; letter-spacing:.16em; color:var(--fg);
     flex:0 0 auto;
   }
   .grouphead .line{ flex:1 1 auto; height:1px; background:var(--line); }
@@ -109,7 +106,7 @@
 
   a.mod{
     position:relative; display:block; text-decoration:none; color:inherit;
-    background:var(--ink-2); border:1px solid var(--line);
+    background:var(--surface); border:1px solid var(--line);
     border-radius:14px; padding:17px 18px 16px 20px;
     overflow:hidden;
   }
@@ -117,63 +114,62 @@
     content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
     background:var(--line); transition:background 130ms cubic-bezier(.2,.7,.3,1);
   }
-  a.mod:hover::before{ background:var(--amber); }
+  a.mod:hover::before{ background:var(--mark); }
   a.mod:hover{ border-color:var(--dim); }
   .modtop{ display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
-  .modname{ font-size:15px; font-weight:700; letter-spacing:.02em; }
+  .modname{ font-size:18px; font-weight:700; letter-spacing:.02em; }
   .badge{
     font-family:"Archivo",sans-serif; font-weight:600;
-    font-size:9.5px; letter-spacing:.12em; color:var(--amber);
-    border:1px solid rgba(233,166,60,.34);
+    font-size:15px; letter-spacing:.12em; color:var(--fg);
+    border:1px solid rgba(255,214,0,.34);
     border-radius:20px; padding:3px 8px; flex:0 0 auto; text-transform:uppercase;
   }
-  .modwhat{ font-size:12.5px; color:#A7B3AE; line-height:1.8; margin-top:7px; }
+  .modwhat{ font-size:15px; color:#4A525B; line-height:1.8; margin-top:7px; }
 
   /* ---------- 匯出 ---------- */
   .tools{
-    background:var(--ink-2); border:1px solid var(--line);
+    background:var(--surface); border:1px solid var(--line);
     border-radius:14px; padding:18px 20px;
   }
-  .tools h2{ font-size:14.5px; font-weight:700; margin-bottom:8px; letter-spacing:.02em; }
-  .tools p{ font-size:12.5px; color:#A7B3AE; line-height:1.85; }
+  .tools h2{ font-size:17px; font-weight:700; margin-bottom:8px; letter-spacing:.02em; }
+  .tools p{ font-size:15px; color:#4A525B; line-height:1.85; }
   .tools code{
-    font-family:"Archivo",monospace; background:var(--ink-3);
-    padding:1px 6px; border-radius:4px; font-size:11.5px; color:var(--paper);
+    font-family:"Archivo",monospace; background:var(--fill);
+    padding:1px 6px; border-radius:4px; font-size:15px; color:var(--fg);
   }
   .toolrow{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; }
   .ghost{
-    background:var(--ink-3); color:var(--paper);
+    background:var(--fill); color:var(--fg);
     border:1px solid var(--line); border-radius:10px;
-    padding:11px 18px; font-family:inherit; font-size:13px; cursor:pointer;
+    padding:11px 18px; font-family:inherit; font-size:16px; cursor:pointer;
   }
-  .status{ font-size:11.5px; color:var(--dim); }
+  .status{ font-size:15px; color:var(--dim); }
 
   /* ---------- 頁尾 ---------- */
   .foot{
-    font-size:11.5px; color:var(--dim); line-height:1.95;
+    font-size:15px; color:var(--dim); line-height:1.95;
     margin-top:34px; padding-top:20px;
     border-top:1px solid var(--line);
   }
-  .foot b{ color:#A7B3AE; font-weight:500; }
+  .foot b{ color:#4A525B; font-weight:500; }
   .foot code{
-    font-family:"Archivo",monospace; background:var(--ink-3);
-    padding:1px 6px; border-radius:4px; font-size:11px;
+    font-family:"Archivo",monospace; background:var(--fill);
+    padding:1px 6px; border-radius:4px; font-size:15px;
   }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <div class="eyebrow">Guitar &amp; Piano</div>
+    
     <h1>樂器練習</h1>
     <p class="lede">
       這裡只做四件事：<b>知道按哪裡</b>、<b>聽到該有的聲音</b>、<b>看手怎麼動</b>、<b>確認彈得準不準</b>。
       課程內容不自建，用 JustinGuitar 的免費課程。
     </p>
-    <div class="rule"></div>
-  </header>
+      </header>
 
   <div class="pick">
     <div class="picklabel">今天練什麼</div>

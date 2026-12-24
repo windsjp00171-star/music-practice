@@ -18,11 +18,11 @@
   function style(){
     if(document.getElementById("tour-css")) return;
     var s = el("style",
-      ".tour-on{outline:3px solid var(--amber);outline-offset:3px}" +
+      ".tour-on{outline:3px solid var(--fg);outline-offset:3px}" +
       ".tour-box{position:fixed;left:12px;right:12px;bottom:12px;z-index:10;max-width:620px;margin:0 auto;" +
-      "background:var(--paper);color:var(--ink);border-radius:12px;padding:14px;font-size:15px;line-height:1.7}" +
+      "background:var(--fg);color:var(--bg);border-radius:12px;padding:14px;font-size:18px;line-height:1.7}" +
       ".tour-box button{min-height:44px;margin:10px 8px 0 0;padding:8px 16px;border:0;border-radius:9px;" +
-      "background:var(--ink);color:var(--paper);font-family:inherit;font-size:14px;cursor:pointer}");
+      "background:var(--bg);color:var(--fg);font-family:inherit;font-size:17px;cursor:pointer}");
     s.id = "tour-css";
     document.head.appendChild(s);
   }

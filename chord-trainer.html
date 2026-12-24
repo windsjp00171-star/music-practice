@@ -13,18 +13,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
@@ -34,8 +34,8 @@
   html,body{ height:100%; }
 
   body{
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--bg);
+    color: var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     display:flex;
     flex-direction:column;
@@ -52,20 +52,20 @@
     flex:0 0 auto;
   }
   .wordmark{
-    font-size:13px; font-weight:500; letter-spacing:.14em;
+    font-size:16px; font-weight:500; letter-spacing:.14em;
     color:var(--dim);
   }
   .run{
     font-family:"Noto Sans TC", sans-serif;
-    font-size:14px; font-weight:700;
-    color:var(--ink); background:var(--paper);
+    font-size:17px; font-weight:700;
+    color:var(--bg); background:var(--fg);
     border:none; border-radius:var(--radius);
     padding:10px 22px; cursor:pointer;
     transition:background .15s ease, color .15s ease;
   }
-  .run:hover{ background:#fff; }
-  .run.is-on{ background:var(--amber); color:#241703; }
-  .run:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .run:hover{ background:var(--fg); }
+  .run.is-on{ background:var(--mark); color:#111418; }
+  .run:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
 
   /* ---------- 舞台 ---------- */
   .stage{
@@ -81,10 +81,10 @@
   .lamps{ display:flex; gap:12px; }
   .lamp{
     width:11px; height:11px; border-radius:50%;
-    background:var(--ink-3);
+    background:var(--fill);
     transition:background .09s ease, transform .09s ease;
   }
-  .lamp.hot{ background:var(--amber); transform:scale(1.45); }
+  .lamp.hot{ background:var(--mark); transform:scale(1.45); }
   .lamp.hot.down{ transform:scale(1.9); }
 
   /* 現在 / 下一個 */
@@ -95,7 +95,7 @@
   }
   .slot{ display:flex; flex-direction:column; align-items:center; gap:10px; }
   .slot-label{
-    font-size:11px; letter-spacing:.2em; color:var(--dim); font-weight:500;
+    font-size:15px; letter-spacing:.2em; color:var(--dim); font-weight:500;
   }
   .glyph{
     font-family:"Archivo", system-ui, sans-serif;
@@ -104,8 +104,8 @@
     letter-spacing:-.03em;
     white-space:nowrap;
   }
-  .now .glyph{ font-size:clamp(76px, 21vw, 190px); }
-  .next .glyph{ font-size:clamp(30px, 7vw, 62px); color:var(--dim); }
+  .now .glyph{ font-size:clamp(128px, 38vw, 200px); }
+  .next .glyph{ font-size:clamp(48px, 13vw, 68px); color:var(--dim); }
   .glyph sup{
     font-size:.42em; font-weight:700;
     vertical-align:baseline;
@@ -118,7 +118,7 @@
   }
   .answer{
     font-family:"Archivo", sans-serif; font-weight:700;
-    font-size:clamp(15px,3.4vw,22px); color:var(--amber);
+    font-size:clamp(15px,3.4vw,22px); color:var(--fg);
     min-height:1.2em;
   }
 
@@ -128,24 +128,24 @@
     gap:clamp(14px,4vw,30px); min-height:158px; width:100%;
   }
   .shape{ text-align:center; }
-  .shape-cap{ font-size:10.5px; color:var(--dim); letter-spacing:.14em; margin-top:7px; }
+  .shape-cap{ font-size:15px; color:var(--dim); letter-spacing:.14em; margin-top:7px; }
   .shape.ghost{ opacity:.45; }
   .shapes svg{ display:block; }
 
   .track{
     width:min(560px, 88vw); height:3px;
-    background:var(--ink-3); border-radius:2px; overflow:hidden;
+    background:var(--fill); border-radius:2px; overflow:hidden;
   }
   .track span{
     display:block; height:100%; width:0;
-    background:var(--paper);
+    background:var(--fg);
   }
 
   /* ---------- 控制盤 ---------- */
   .panel{
     flex:0 0 auto;
     border-top:1px solid var(--line);
-    background:var(--ink-2);
+    background:var(--surface);
     padding:18px 20px 24px;
     display:flex; flex-direction:column; gap:18px;
   }
@@ -154,7 +154,7 @@
   }
   .field{ display:flex; align-items:center; gap:10px; }
   .field > label{
-    font-size:12px; letter-spacing:.1em; color:var(--dim); font-weight:500;
+    font-size:15px; letter-spacing:.1em; color:var(--dim); font-weight:500;
     white-space:nowrap;
   }
 
@@ -162,12 +162,12 @@
   .bpm{ display:flex; align-items:center; gap:4px; }
   .step{
     width:32px; height:32px; border-radius:8px;
-    background:var(--ink-3); color:var(--paper);
+    background:var(--fill); color:var(--fg);
     border:1px solid var(--line); cursor:pointer;
-    font-size:17px; line-height:1;
+    font-size:20px; line-height:1;
   }
   .step:hover{ background:var(--line); }
-  .step:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .step:focus-visible{ outline:2px solid var(--fg); outline-offset:2px; }
   .bpm-val{
     font-family:"Archivo", sans-serif; font-weight:700;
     font-size:26px; min-width:64px; text-align:center;
@@ -179,36 +179,36 @@
   .seg button{
     background:transparent; color:var(--dim);
     border:none; border-right:1px solid var(--line);
-    padding:8px 13px; font-size:13px; cursor:pointer;
+    padding:8px 13px; font-size:16px; cursor:pointer;
     font-family:"Noto Sans TC", sans-serif;
   }
   .seg button:last-child{ border-right:none; }
-  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
-  .seg button:focus-visible{ outline:2px solid var(--amber); outline-offset:-2px; }
+  .seg button[aria-pressed="true"]{ background:var(--fg); color:var(--bg); font-weight:700; }
+  .seg button:focus-visible{ outline:2px solid var(--fg); outline-offset:-2px; }
 
   /* 和弦池 */
   .pool{ display:flex; flex-wrap:wrap; gap:7px; }
   .chip{
-    font-family:"Archivo", sans-serif; font-weight:700; font-size:14px;
+    font-family:"Archivo", sans-serif; font-weight:700; font-size:17px;
     background:transparent; color:var(--dim);
     border:1px solid var(--line); border-radius:7px;
     padding:7px 13px; cursor:pointer; min-width:46px;
   }
   .chip[aria-pressed="true"]{
-    background:var(--paper); color:var(--ink); border-color:var(--paper);
+    background:var(--fg); color:var(--bg); border-color:var(--fg);
   }
-  .chip:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .chip:focus-visible{ outline:2px solid var(--fg); outline-offset:2px; }
 
-  .note{ font-size:12px; color:var(--dim); line-height:1.7; }
-  .capo{ font-size:12px; color:var(--dim); line-height:1.8; }
-  .capo b{ font-family:"Archivo",sans-serif; font-weight:700; color:var(--amber); }
-  .capo .sh{ font-family:"Archivo",sans-serif; font-weight:700; color:var(--paper); }
-  select{ background:var(--ink-3); color:var(--paper); border:1px solid var(--line);
+  .note{ font-size:15px; color:var(--dim); line-height:1.7; }
+  .capo{ font-size:15px; color:var(--dim); line-height:1.8; }
+  .capo b{ font-family:"Archivo",sans-serif; font-weight:700; color:var(--fg); }
+  .capo .sh{ font-family:"Archivo",sans-serif; font-weight:700; color:var(--fg); }
+  select{ background:var(--fill); color:var(--fg); border:1px solid var(--line);
           border-radius:8px; padding:7px 10px; font-family:"Archivo",sans-serif;
-          font-weight:700; font-size:14px; cursor:pointer; }
-  select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+          font-weight:700; font-size:17px; cursor:pointer; }
+  select:focus{ outline:2px solid var(--fg); outline-offset:1px; }
   .topbar .mp-back{ margin:0; }
-  .note b{ color:var(--paper); font-weight:500; }
+  .note b{ color:var(--fg); font-weight:500; }
 
   .hidden{ display:none !important; }
 
@@ -223,7 +223,7 @@
     .panel{ padding:16px 16px 22px; }
   }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 
@@ -338,7 +338,7 @@
   "use strict";
 
   if(!window.MP||!MP.chords||!MP.theory||!MP.audio||!MP.clock){
-    document.body.innerHTML='<p style="max-width:620px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/chords.js、shared/theory.js、shared/audio.js、shared/clock.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:620px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/chords.js、shared/theory.js、shared/audio.js、shared/clock.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
 
@@ -441,7 +441,7 @@
     var d=SHAPES[name]; if(!d) return null;
     var SP=25,X0=15,Y0=34,FH=29,NF=4,W=X0*2+SP*5;
     var svg=mk("svg",{viewBox:"0 0 "+W+" "+(Y0+FH*NF+10),width:W});
-    svg.appendChild(mk("rect",{x:X0-2,y:Y0-4,width:SP*5+4,height:4,fill:"var(--paper)",rx:1}));
+    svg.appendChild(mk("rect",{x:X0-2,y:Y0-4,width:SP*5+4,height:4,fill:"var(--fg)",rx:1}));
     for(var i=1;i<=NF;i++) svg.appendChild(mk("line",{x1:X0,y1:Y0+FH*i,x2:X0+SP*5,
       y2:Y0+FH*i,stroke:"var(--line)","stroke-width":1.2}));
     for(var j=0;j<6;j++) svg.appendChild(mk("line",{x1:X0+SP*j,y1:Y0,x2:X0+SP*j,
@@ -455,18 +455,18 @@
         svg.appendChild(gg);
       } else if(fr===0){
         svg.appendChild(mk("circle",{cx:x,cy:y,r:4.5,fill:"none",
-          stroke:"var(--paper)","stroke-width":1.5}));
+          stroke:"var(--fg)","stroke-width":1.5}));
       }
     });
     if(d.barre){ var br=d.barre;
       svg.appendChild(mk("rect",{x:X0+SP*br.from-7,y:Y0+FH*(br.fret-1)+FH/2-7,
-        width:SP*(br.to-br.from)+14,height:14,rx:7,fill:"var(--paper)"})); }
+        width:SP*(br.to-br.from)+14,height:14,rx:7,fill:"var(--fg)"})); }
     d.frets.forEach(function(fr,si){
       if(!fr) return;
       var inB=d.barre&&si>=d.barre.from&&si<=d.barre.to&&fr===d.barre.fret;
       var cx=X0+SP*si, cy=Y0+FH*(fr-1)+FH/2;
-      if(!inB) svg.appendChild(mk("circle",{cx:cx,cy:cy,r:7.5,fill:"var(--paper)"}));
-      svg.appendChild(svgText(cx,cy+3.4,d.fingers[si],9.5,"var(--ink)"));
+      if(!inB) svg.appendChild(mk("circle",{cx:cx,cy:cy,r:7.5,fill:"var(--fg)"}));
+      svg.appendChild(svgText(cx,cy+3.4,d.fingers[si],9.5,"var(--bg)"));
     });
     return svg;
   }
@@ -480,12 +480,12 @@
     for(var i=0;i<N;i++){
       var pc=WPC[i%7], hit=on[pc];
       svg.appendChild(mk("rect",{x:i*WW,y:0,width:WW-1.3,height:WH,rx:2,
-        fill:hit?"var(--amber)":"var(--paper)"}));
+        fill:hit?"var(--mark)":"var(--key-white)",stroke:"var(--key-black)"}));
     }
     for(var o=0;o<2;o++) [1,3,6,8,10].forEach(function(pc){
       var idx=o*7+BPREV[pc];
       svg.appendChild(mk("rect",{x:idx*WW+WW-BW/2,y:0,width:BW,height:BH,rx:1.6,
-        fill:on[pc]?"var(--amber)":"var(--ink)"}));
+        fill:on[pc]?"var(--mark)":"var(--key-black)"}));
     });
     return svg;
   }
