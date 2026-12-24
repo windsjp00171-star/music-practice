@@ -35,7 +35,7 @@
   <div class="card" data-tour="card">
     <p class="note" id="status"></p>
     <div class="big" id="chord"></div>
-    <div id="how" hidden></div>
+    <div id="how"></div>
     <p id="msg" aria-live="polite"></p>
   </div>
   <div data-tour="answer">
@@ -56,6 +56,8 @@
 <script src="shared/listen.js"></script>
 <script src="shared/drill-page.js"></script>
 <script src="shared/tour.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/finger-show.js"></script>
 <script src="shared/sw-register.js"></script>
 <script>
 (function(){
@@ -64,6 +66,7 @@
   var data, queue=[], card=null, revealed=false, mic=null, tpl=null;
   var q=new URLSearchParams(location.search), root=q.get("v")==="root";   /* 鋼琴第 1 關練原位 */
   function side(){ return data[data.lastInstrument]; }
+  var fs=MP.fingerShow($("how"),{ key:"cards", open:false });   /* 閃卡是考記憶，預設收著 */
   function deck(){ return root&&data.lastInstrument==="piano"?side().rootCards:side().cards; }
   function voicing(){ return root?"root":"inversion"; }
   function deal(){
@@ -76,7 +79,7 @@
   }
   function show(){
     card=queue[0]; revealed=false;
-    $("chord").textContent=card; $("how").hidden=true; $("msg").textContent="憑記憶按好，刷一下。";
+    $("chord").textContent=card; fs.rest(); fs.show(data.lastInstrument, card, { voicing:voicing() }); $("msg").textContent="憑記憶按好，刷一下。";
     $("ok").hidden=$("forgot").hidden=false; $("next").hidden=true;
   }
   function record(ok){
@@ -93,7 +96,7 @@
   function forgot(){
     if(revealed) return;
     revealed=true; record(false);
-    P.howTo($("how"), data.lastInstrument, card, voicing()); $("how").hidden=false;
+    fs.peek();
     $("msg").textContent="照著按，再刷一次。這張等一下會再出現。";
     $("ok").hidden=$("forgot").hidden=true; $("next").hidden=false;
   }
