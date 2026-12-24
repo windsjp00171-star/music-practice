@@ -5,37 +5,11 @@
    兩邊的值要一起改。 */
 
 :root{
-  --ink:    #121A18;
-  --ink-2:  #1A2523;
-  --ink-3:  #243230;
-  --line:   #2E3E3A;
-  --paper:  #F2EFE6;
-  --dim:    #7E8C87;
-  --amber:  #E9A63C;
-  --good:   #5FBF8F;
-  --bad:    #D8695E;
-  --radius: 10px;
-
-  /* ---- 以下是 skin.css 用的，維持原有色票不動 ---- */
-
-  /* 表面：三層深度。越上層越亮，用來分出「這塊是可以互動的」 */
-  --surface-1: linear-gradient(180deg, #1B2624 0%, #172120 100%);
-  --surface-2: linear-gradient(180deg, #22302D 0%, #1D2927 100%);
-  --hairline:  rgba(242,239,230,.06);   /* 上緣一道極細高光，讓卡片浮起來 */
-
-  --amber-soft: rgba(233,166,60,.13);
-  --amber-line: rgba(233,166,60,.34);
-  --amber-glow: 0 0 0 1px rgba(233,166,60,.30), 0 6px 22px -8px rgba(233,166,60,.42);
-
-  --shadow-1: 0 1px 2px rgba(0,0,0,.30);
-  --shadow-2: 0 4px 14px -6px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.30);
-  --shadow-3: 0 14px 40px -18px rgba(0,0,0,.70);
-
-  --ease: cubic-bezier(.2,.7,.3,1);
-  --fast: 130ms;
-  --slow: 260ms;
+  --bg:#FDFDFB; --surface:#FFFFFF; --fill:#EEF0F2; --line:#C3C8CE;
+  --fg:#111418; --dim:#4A525B; --mark:#FFE14D;
+  --good:#0B6B45; --bad:#B3261E; --radius:6px;
+  --key-white:#FFFFFF; --key-black:#111418;
 }
-
 /* 每個模組頁左上角的返回連結。
    padding 是為了觸控：純文字連結在平板上只有十幾 px 高，手指點不準。 */
 .mp-back{
@@ -47,5 +21,5 @@
   text-decoration:none;
   letter-spacing:.04em;
 }
-.mp-back:hover{ color:var(--paper); }
-.mp-back:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+.mp-back:hover{ color:var(--fg); }
+.mp-back:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }

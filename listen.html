@@ -13,25 +13,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{
-    background:var(--ink); color:var(--paper);
+    background:var(--bg); color:var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     -webkit-font-smoothing:antialiased; padding-bottom:48px;
   }
@@ -39,56 +39,56 @@
 
   header{ padding:20px 0 14px; border-bottom:1px solid var(--line); }
   .htop{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
-  header p{ font-size:12px; color:var(--dim); margin-top:6px; line-height:1.65; }
+  h1{ font-size:18px; font-weight:700; letter-spacing:.08em; }
+  header p{ font-size:15px; color:var(--dim); margin-top:6px; line-height:1.65; }
 
   .mic{
-    background:var(--paper); color:var(--ink); border:none; border-radius:9px;
-    padding:9px 18px; font-family:inherit; font-size:13.5px; font-weight:700;
+    background:var(--fg); color:var(--bg); border:none; border-radius:9px;
+    padding:9px 18px; font-family:inherit; font-size:16px; font-weight:700;
     cursor:pointer; flex:0 0 auto;
   }
-  .mic.on{ background:var(--amber); color:#241703; }
-  .mic:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .mic.on{ background:var(--mark); color:#111418; }
+  .mic:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
 
   .seg{ display:flex; border:1px solid var(--line); border-radius:9px;
         overflow:hidden; margin:16px 0 20px; }
   .seg > button{
     flex:1; background:transparent; color:var(--dim); border:none;
     border-right:1px solid var(--line); padding:11px 6px; cursor:pointer;
-    font-family:inherit; font-size:13px;
+    font-family:inherit; font-size:16px;
   }
   .seg > button:last-child{ border-right:none; }
-  .seg > button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
-  .seg > button:focus-visible{ outline:2px solid var(--amber); outline-offset:-2px; }
+  .seg > button[aria-pressed="true"]{ background:var(--fg); color:var(--bg); font-weight:700; }
+  .seg > button:focus-visible{ outline:2px solid var(--fg); outline-offset:-2px; }
 
-  .card{ background:var(--ink-2); border:1px solid var(--line);
+  .card{ background:var(--surface); border:1px solid var(--line);
          border-radius:12px; padding:18px 16px; margin-bottom:12px; }
-  h2{ font-size:14.5px; font-weight:700; margin-bottom:8px; }
-  .body{ font-size:13px; color:#C8CFCB; line-height:1.8; }
-  .body b{ color:var(--paper); font-weight:500; }
+  h2{ font-size:17px; font-weight:700; margin-bottom:8px; }
+  .body{ font-size:16px; color:#333A42; line-height:1.8; }
+  .body b{ color:var(--fg); font-weight:500; }
 
   .err{
-    background:rgba(216,105,94,.1); border-left:2px solid var(--bad);
-    border-radius:0 7px 7px 0; padding:12px 13px; font-size:13px; line-height:1.8;
-    color:#F0D6D2;
+    background:rgba(179,38,30,.1); border-left:2px solid var(--bad);
+    border-radius:0 7px 7px 0; padding:12px 13px; font-size:16px; line-height:1.8;
+    color:#5C120E;
   }
   .err b{ color:var(--bad); }
   .err code{ font-family:"Archivo",monospace; background:rgba(0,0,0,.25);
-             padding:1px 5px; border-radius:3px; font-size:12px; }
+             padding:1px 5px; border-radius:3px; font-size:15px; }
 
   /* 大字讀數 */
   .read{ text-align:center; padding:8px 0 4px; }
   .note{ font-family:"Archivo",sans-serif; font-weight:800;
          font-size:clamp(56px,16vw,96px); line-height:.9; letter-spacing:-.03em; }
-  .note.dim{ color:var(--ink-3); }
+  .note.dim{ color:var(--fill); }
   .note sup{ font-size:.36em; position:relative; top:-.9em; left:.04em; }
-  .hz{ font-family:"Archivo",sans-serif; font-size:13px; color:var(--dim);
+  .hz{ font-family:"Archivo",sans-serif; font-size:16px; color:var(--dim);
        font-variant-numeric:tabular-nums; margin-top:6px; }
 
   /* 指針 */
   .meter{ position:relative; height:44px; margin:14px 0 4px; }
   .meter .rail{ position:absolute; top:20px; left:0; right:0; height:2px;
-                background:var(--ink-3); border-radius:1px; }
+                background:var(--fill); border-radius:1px; }
   .meter .center{ position:absolute; top:12px; left:50%; width:2px; height:18px;
                   background:var(--dim); transform:translateX(-50%); }
   /* 指針位置用 transform 不用 left。
@@ -98,16 +98,16 @@
      水平位移量是「軌道寬度的百分比」，而 translateX 的 % 是相對自己的寬度（3px），
      所以偏移量在 JS 端換算成 px，見 setRead()。 */
   .meter .needle{ position:absolute; top:6px; left:50%; width:3px; height:30px;
-                  background:var(--amber); border-radius:2px;
+                  background:var(--mark); border-radius:2px;
                   transform:translateX(-50%); transition:transform .08s linear;
                   will-change:transform; }
   .meter .needle.ok{ background:var(--good); }
   .meter .scale{ display:flex; justify-content:space-between; margin-top:26px;
-                 font-size:10px; color:var(--dim); font-family:"Archivo",sans-serif; }
-  .verdict{ text-align:center; font-size:13.5px; font-weight:700; margin-top:8px;
+                 font-size:15px; color:var(--dim); font-family:"Archivo",sans-serif; }
+  .verdict{ text-align:center; font-size:16px; font-weight:700; margin-top:8px;
             min-height:1.4em; }
   .verdict.ok{ color:var(--good); }
-  .verdict.off{ color:var(--amber); }
+  .verdict.off{ color:var(--fg); }
 
   /* 弦列表 */
   .strings{ display:flex; flex-direction:column; gap:7px; margin-top:6px; }
@@ -116,36 +116,36 @@
     border:1px solid var(--line); border-radius:9px; padding:10px 12px;
     background:transparent;
   }
-  .srow.active{ border-color:var(--amber); background:rgba(233,166,60,.07); }
+  .srow.active{ border-color:var(--fg); background:rgba(255,214,0,.07); }
   .srow.pass{ border-color:var(--good); }
   .srow.fail{ border-color:var(--bad); }
-  .sno{ font-size:11.5px; color:var(--dim); flex:0 0 44px; }
-  .starget{ font-family:"Archivo",sans-serif; font-weight:800; font-size:16px;
+  .sno{ font-size:15px; color:var(--dim); flex:0 0 44px; }
+  .starget{ font-family:"Archivo",sans-serif; font-weight:800; font-size:18px;
             flex:0 0 46px; }
-  .sres{ font-size:12.5px; color:var(--dim); flex:1 1 auto; line-height:1.5; }
+  .sres{ font-size:15px; color:var(--dim); flex:1 1 auto; line-height:1.5; }
   .sres b{ font-weight:700; }
   .sres.pass b{ color:var(--good); }
   .sres.fail b{ color:var(--bad); }
-  .smark{ font-family:"Archivo",sans-serif; font-weight:800; font-size:16px; flex:0 0 auto; }
+  .smark{ font-family:"Archivo",sans-serif; font-weight:800; font-size:18px; flex:0 0 auto; }
 
   .btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
-  .btn{ background:var(--paper); color:var(--ink); border:none; border-radius:9px;
-        padding:10px 17px; font-family:inherit; font-size:13px; font-weight:700;
+  .btn{ background:var(--fg); color:var(--bg); border:none; border-radius:9px;
+        padding:10px 17px; font-family:inherit; font-size:16px; font-weight:700;
         cursor:pointer; }
   .btn.alt{ background:transparent; color:var(--dim); border:1px solid var(--line);
             font-weight:500; }
-  .btn.alt:hover{ color:var(--paper); border-color:var(--dim); }
-  .btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .btn.alt:hover{ color:var(--fg); border-color:var(--dim); }
+  .btn:focus-visible{ outline:2px solid var(--fg); outline-offset:2px; }
 
-  select{ background:var(--ink-3); color:var(--paper); border:1px solid var(--line);
+  select{ background:var(--fill); color:var(--fg); border:1px solid var(--line);
           border-radius:8px; padding:8px 11px; font-family:"Archivo",sans-serif;
-          font-weight:700; font-size:15px; cursor:pointer; }
-  select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+          font-weight:700; font-size:18px; cursor:pointer; }
+  select:focus{ outline:2px solid var(--fg); outline-offset:1px; }
   .picker{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
-  .picker label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
+  .picker label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
   .hidden{ display:none !important; }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -183,7 +183,7 @@
   "use strict";
 
   if(!window.MP||!MP.chords||!MP.pitch){
-    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
 

@@ -22,7 +22,7 @@
     items.forEach(function(t){ ul.appendChild(el("li", t)); });
     box.appendChild(ul);
   }
-  /* 左邊是手指（橘字），右邊是按哪裡 */
+  /* 左邊是手指（粗字），右邊是按哪裡 */
   function press(box, finger, where){
     var p = el("p", undefined, "press");
     p.appendChild(el("b", finger));

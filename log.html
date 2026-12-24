@@ -13,25 +13,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{
-    background:var(--ink); color:var(--paper);
+    background:var(--bg); color:var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     -webkit-font-smoothing:antialiased; padding-bottom:48px;
   }
@@ -39,12 +39,12 @@
 
   header{ padding:20px 0 14px; border-bottom:1px solid var(--line); }
   .htop{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
-  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
-  .count{ font-family:"Archivo",sans-serif; font-weight:800; font-size:14px;
-          color:var(--amber); font-variant-numeric:tabular-nums; }
-  header p{ font-size:12px; color:var(--dim); margin-top:6px; line-height:1.65; }
+  h1{ font-size:18px; font-weight:700; letter-spacing:.08em; }
+  .count{ font-family:"Archivo",sans-serif; font-weight:800; font-size:17px;
+          color:var(--fg); font-variant-numeric:tabular-nums; }
+  header p{ font-size:15px; color:var(--dim); margin-top:6px; line-height:1.65; }
 
-  h2{ font-size:12.5px; font-weight:700; letter-spacing:.12em; color:var(--paper);
+  h2{ font-size:15px; font-weight:700; letter-spacing:.12em; color:var(--fg);
       margin:26px 0 12px; }
 
   /* ---------- 熱區 ----------
@@ -52,68 +52,68 @@
      格子刻意不做點擊展開：手指點 13px 的格子點不準，明細直接列在下面。 */
   .heat{ display:flex; gap:3px; overflow-x:auto; padding-bottom:6px; }
   .hcol{ display:flex; flex-direction:column; gap:3px; flex:0 0 auto; }
-  .cell{ width:13px; height:13px; border-radius:3px; background:var(--ink-3); }
-  .cell.l1{ background:rgba(233,166,60,.28); }
-  .cell.l2{ background:rgba(233,166,60,.52); }
-  .cell.l3{ background:rgba(233,166,60,.78); }
-  .cell.l4{ background:var(--amber); }
+  .cell{ width:13px; height:13px; border-radius:3px; background:var(--fill); }
+  .cell.l1{ background:rgba(255,214,0,.28); }
+  .cell.l2{ background:rgba(255,214,0,.52); }
+  .cell.l3{ background:rgba(255,214,0,.78); }
+  .cell.l4{ background:var(--mark); }
   .cell.future{ background:transparent; }
-  .cell.today{ box-shadow:0 0 0 1.5px var(--paper); }
+  .cell.today{ box-shadow:0 0 0 1.5px var(--fg); }
 
   /* 月份標籤絕對定位到欄位上，不用 flex 排：
      「5月」比一格（13px）寬，用 flex 排會把後面的欄位全部推歪。 */
   .months{ position:relative; height:13px; margin-bottom:4px; overflow:hidden; }
   .mlab{ position:absolute; top:0; font-family:"Archivo",sans-serif;
-         font-size:9.5px; color:var(--dim); letter-spacing:.04em; white-space:nowrap; }
+         font-size:15px; color:var(--dim); letter-spacing:.04em; white-space:nowrap; }
 
   .legend{ display:flex; align-items:center; gap:6px; margin-top:10px;
-           font-size:11px; color:var(--dim); }
+           font-size:15px; color:var(--dim); }
   .legend .cell{ width:11px; height:11px; }
 
   /* ---------- 每天 ---------- */
   .day{
-    background:var(--ink-2); border:1px solid var(--line);
+    background:var(--surface); border:1px solid var(--line);
     border-radius:11px; padding:13px 15px; margin-bottom:9px;
   }
   .dtop{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-  .date{ font-family:"Archivo",sans-serif; font-weight:700; font-size:14px;
+  .date{ font-family:"Archivo",sans-serif; font-weight:700; font-size:17px;
          font-variant-numeric:tabular-nums; }
-  .dsum{ font-size:12px; color:var(--amber); font-variant-numeric:tabular-nums; }
+  .dsum{ font-size:15px; color:var(--fg); font-variant-numeric:tabular-nums; }
   .mods{ margin-top:9px; display:flex; flex-direction:column; gap:5px; }
-  .mrow{ display:flex; align-items:center; gap:9px; font-size:12px; }
-  .mname{ color:#C8CFCB; flex:0 0 auto; min-width:8.5em; }
-  .mbar{ flex:1 1 auto; height:4px; background:var(--ink-3);
+  .mrow{ display:flex; align-items:center; gap:9px; font-size:15px; }
+  .mname{ color:#333A42; flex:0 0 auto; min-width:8.5em; }
+  .mbar{ flex:1 1 auto; height:4px; background:var(--fill);
          border-radius:99px; overflow:hidden; }
-  .mbar span{ display:block; height:100%; background:var(--amber); border-radius:99px; }
+  .mbar span{ display:block; height:100%; background:var(--mark); border-radius:99px; }
   .mmin{ color:var(--dim); font-variant-numeric:tabular-nums; flex:0 0 auto; }
 
   /* ---------- 個人最佳 ---------- */
   .best{
-    background:var(--ink-2); border:1px solid var(--line);
+    background:var(--surface); border:1px solid var(--line);
     border-radius:11px; padding:13px 15px; margin-bottom:9px;
     display:flex; align-items:baseline; justify-content:space-between; gap:12px;
   }
-  .bname{ font-size:13px; }
-  .bval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:16px;
+  .bname{ font-size:16px; }
+  .bval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:18px;
          color:var(--good); font-variant-numeric:tabular-nums; flex:0 0 auto; }
-  .bsub{ font-size:11px; color:var(--dim); margin-top:4px; }
+  .bsub{ font-size:15px; color:var(--dim); margin-top:4px; }
 
-  .empty{ font-size:12.5px; color:var(--dim); line-height:1.85;
-          background:var(--ink-2); border:1px solid var(--line);
+  .empty{ font-size:15px; color:var(--dim); line-height:1.85;
+          background:var(--surface); border:1px solid var(--line);
           border-radius:11px; padding:15px 16px; }
-  .empty b{ color:var(--paper); font-weight:500; }
+  .empty b{ color:var(--fg); font-weight:500; }
 
   .foot{ display:flex; justify-content:space-between; align-items:center;
          gap:12px; margin-top:22px; }
   .ghost{
     background:transparent; color:var(--dim); border:1px solid var(--line);
-    border-radius:8px; padding:8px 14px; font-family:inherit; font-size:12.5px;
+    border-radius:8px; padding:8px 14px; font-family:inherit; font-size:15px;
     cursor:pointer;
   }
-  .ghost:hover{ color:var(--paper); border-color:var(--dim); }
-  .status{ font-size:11.5px; color:var(--dim); }
+  .ghost:hover{ color:var(--fg); border-color:var(--dim); }
+  .status{ font-size:15px; color:var(--dim); }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -158,7 +158,7 @@
 (function(){
   "use strict";
   if(!window.MP||!MP.store||!MP.log){
-    document.body.innerHTML='<p style="max-width:620px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/store.js 與 shared/log.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:620px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/store.js 與 shared/log.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
   var $=function(id){ return document.getElementById(id); };

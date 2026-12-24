@@ -3,38 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <title>麥克風測試</title>
 <link rel="stylesheet" href="shared/tokens.css">
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ background:var(--ink); color:var(--paper); font-family:"Noto Sans TC",system-ui,sans-serif;
-        font-size:16px; line-height:1.7; padding-bottom:60px; }
+  body{ background:var(--bg); color:var(--fg); font-family:"Noto Sans TC",system-ui,sans-serif;
+        font-size:18px; line-height:1.7; padding-bottom:60px; }
   .wrap{ max-width:640px; margin:0 auto; padding:0 14px; }
   header{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
-  h1{ font-size:18px; } h2{ font-size:16px; margin-bottom:6px; }
-  p, li{ font-size:14.5px; color:#C8CFCB; } ol{ padding-left:20px; }
-  button, .btn{ font-family:inherit; font-size:15px; min-height:48px; padding:10px 16px; border-radius:10px;
-          border:1px solid var(--line); background:var(--ink-3); color:var(--paper); cursor:pointer; }
-  button.main{ background:var(--paper); color:var(--ink); font-weight:700; border-color:var(--paper); }
-  button[aria-pressed="true"]{ background:var(--amber); color:#241703; border-color:var(--amber); font-weight:700; }
+  h1{ font-size:20px; } h2{ font-size:18px; margin-bottom:6px; }
+  p, li{ font-size:17px; color:#333A42; } ol{ padding-left:20px; }
+  button, .btn{ font-family:inherit; font-size:18px; min-height:48px; padding:10px 16px; border-radius:10px;
+          border:1px solid var(--line); background:var(--fill); color:var(--fg); cursor:pointer; }
+  button.main{ background:var(--fg); color:var(--bg); font-weight:700; border-color:var(--fg); }
+  button[aria-pressed="true"]{ background:var(--mark); color:#111418; border-color:var(--fg); font-weight:700; }
   button:disabled{ opacity:.4; cursor:default; }
-  .card{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
+  .card{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; margin-top:12px; }
   .row{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .chord{ font-family:"Archivo",system-ui,sans-serif; font-weight:800; font-size:104px; line-height:1.1; text-align:center; }
   .count{ font-size:28px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
   .heard{ font-size:22px; text-align:center; min-height:1.8em; }
-  .how{ font-size:19px; line-height:1.8; text-align:center; }
+  .how{ font-size:20px; line-height:1.8; text-align:center; }
   .ok{ color:var(--good); } .bad{ color:var(--bad); }
-  .level{ height:10px; background:var(--ink-3); border-radius:5px; overflow:hidden; margin-top:10px; }
-  .level span{ display:block; height:100%; width:0; background:var(--amber); }
+  .level{ height:10px; background:var(--fill); border-radius:5px; overflow:hidden; margin-top:10px; }
+  .level span{ display:block; height:100%; width:0; background:var(--mark); }
   table{ width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums; }
-  th,td{ border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; font-size:14px; }
+  th,td{ border-bottom:1px solid var(--line); padding:6px 4px; text-align:center; font-size:17px; }
   .hidden{ display:none !important; }
-  textarea{ width:100%; height:90px; margin-top:10px; background:var(--ink-3); color:var(--paper);
-            border:1px solid var(--line); border-radius:8px; padding:8px; font-size:11px; }
-  .mp-back{ display:inline-block; padding:9px 0; font-size:13px; color:var(--dim); text-decoration:none; }
+  textarea{ width:100%; height:90px; margin-top:10px; background:var(--fill); color:var(--fg);
+            border:1px solid var(--line); border-radius:8px; padding:8px; font-size:15px; }
+  .mp-back{ display:inline-block; padding:9px 0; font-size:16px; color:var(--dim); text-decoration:none; }
 </style>
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -55,7 +56,7 @@
       <button id="noiseBtn" type="button" disabled>量環境噪音（安靜 3 秒）</button>
     </div>
     <div class="level"><span id="level"></span></div>
-    <p id="micMsg">橘色長條會跟著聲音跳。</p>
+    <p id="micMsg">黃色長條會跟著聲音跳。</p>
   </div>
 
   <div class="card" data-tour="record">

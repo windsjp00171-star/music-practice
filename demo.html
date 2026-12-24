@@ -13,84 +13,84 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
   body{
-    background:var(--ink); color:var(--paper);
+    background:var(--bg); color:var(--fg);
     font-family:"Noto Sans TC", system-ui, sans-serif;
     -webkit-font-smoothing:antialiased; padding-bottom:48px;
   }
   .wrap{ max-width:620px; margin:0 auto; padding:0 16px; }
   header{ padding:20px 0 16px; border-bottom:1px solid var(--line); }
-  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
-  header p{ font-size:12px; color:var(--dim); margin-top:5px; line-height:1.6; }
+  h1{ font-size:18px; font-weight:700; letter-spacing:.08em; }
+  header p{ font-size:15px; color:var(--dim); margin-top:5px; line-height:1.6; }
 
   .seg{ display:flex; border:1px solid var(--line); border-radius:9px;
         overflow:hidden; margin:16px 0; }
   .seg button{
     flex:1; background:transparent; color:var(--dim); border:none;
     border-right:1px solid var(--line); padding:10px 6px; cursor:pointer;
-    font-family:inherit; font-size:13.5px;
+    font-family:inherit; font-size:16px;
   }
   .seg button:last-child{ border-right:none; }
-  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
-  .seg button:focus-visible{ outline:2px solid var(--amber); outline-offset:-2px; }
+  .seg button[aria-pressed="true"]{ background:var(--fg); color:var(--bg); font-weight:700; }
+  .seg button:focus-visible{ outline:2px solid var(--fg); outline-offset:-2px; }
 
-  .card{ background:var(--ink-2); border:1px solid var(--line);
+  .card{ background:var(--surface); border:1px solid var(--line);
          border-radius:12px; padding:18px 16px; margin-bottom:12px; }
-  h2{ font-size:15px; font-weight:700; margin-bottom:8px; }
-  .body{ font-size:13.5px; color:#C8CFCB; line-height:1.85; }
-  .body b{ color:var(--paper); font-weight:500; }
-  .body em{ font-style:normal; color:var(--amber); }
+  h2{ font-size:18px; font-weight:700; margin-bottom:8px; }
+  .body{ font-size:16px; color:#333A42; line-height:1.85; }
+  .body b{ color:var(--fg); font-weight:500; }
+  .body em{ font-style:normal; color:var(--fg); }
 
   .picker{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
-  .picker label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
+  .picker label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
   select{
-    background:var(--ink-3); color:var(--paper); border:1px solid var(--line);
+    background:var(--fill); color:var(--fg); border:1px solid var(--line);
     border-radius:8px; padding:8px 11px; font-family:"Archivo",sans-serif;
-    font-weight:700; font-size:15px; cursor:pointer;
+    font-weight:700; font-size:18px; cursor:pointer;
   }
-  select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  select:focus{ outline:2px solid var(--fg); outline-offset:1px; }
 
   .btnrow{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
   .btn{
-    background:var(--paper); color:var(--ink); border:none; border-radius:9px;
-    padding:10px 18px; font-family:inherit; font-size:13.5px; font-weight:700;
+    background:var(--fg); color:var(--bg); border:none; border-radius:9px;
+    padding:10px 18px; font-family:inherit; font-size:16px; font-weight:700;
     cursor:pointer;
   }
   .btn.alt{ background:transparent; color:var(--dim); border:1px solid var(--line); font-weight:500; }
-  .btn.alt:hover{ color:var(--paper); border-color:var(--dim); }
-  .btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .btn.alt:hover{ color:var(--fg); border-color:var(--dim); }
+  .btn:focus-visible{ outline:2px solid var(--fg); outline-offset:2px; }
 
   .fig{ display:flex; justify-content:center; margin:16px 0 4px; }
-  .cap{ font-size:11.5px; color:var(--dim); text-align:center; line-height:1.7; }
+  .cap{ font-size:15px; color:var(--dim); text-align:center; line-height:1.7; }
   svg{ display:block; max-width:100%; height:auto; }
 
   .warn{
     margin-top:14px; padding:11px 13px;
-    background:rgba(233,166,60,.09); border-left:2px solid var(--amber);
-    border-radius:0 7px 7px 0; font-size:13px; line-height:1.75; color:#E6DFCF;
+    background:rgba(255,214,0,.09); border-left:2px solid var(--fg);
+    border-radius:0 7px 7px 0; font-size:16px; line-height:1.75; color:#2A3037;
   }
-  .warn b{ color:var(--amber); font-weight:700; }
-  .anchor{ font-size:13px; color:#C8CFCB; margin-top:10px; line-height:1.8; }
-  .anchor b{ color:var(--amber); font-weight:700; }
+  .warn b{ color:var(--fg); font-weight:700; }
+  .anchor{ font-size:16px; color:#333A42; margin-top:10px; line-height:1.8; }
+  .anchor b{ color:var(--fg); font-weight:700; }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -119,7 +119,7 @@
   "use strict";
 
   if(!window.MP||!MP.chords||!MP.pitch||!MP.audio){
-    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js、shared/audio.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js、shared/audio.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
   var SVGNS="http://www.w3.org/2000/svg";
@@ -128,7 +128,7 @@
   function tx(x,y,s,o){ o=o||{};
     var t=mk("text",{x:x,y:y,"text-anchor":o.anchor||"middle",
       "font-family":o.mono?"Archivo, sans-serif":"'Noto Sans TC', sans-serif",
-      "font-size":o.size||12,"font-weight":o.weight||600,fill:o.fill||"var(--paper)"});
+      "font-size":o.size||12,"font-weight":o.weight||600,fill:o.fill||"var(--fg)"});
     t.textContent=s; return t; }
 
   /* ================= 音訊 ================= */
@@ -177,7 +177,7 @@
   function animBoard(p){
     var W=210,SP=34,X0=22,Y0=48,FH=40,NF=4;
     var svg=mk("svg",{viewBox:"0 0 "+W+" "+(Y0+FH*NF+16),width:W});
-    svg.appendChild(mk("rect",{x:X0-3,y:Y0-6,width:SP*5+6,height:6,fill:"var(--paper)",rx:1.5}));
+    svg.appendChild(mk("rect",{x:X0-3,y:Y0-6,width:SP*5+6,height:6,fill:"var(--fg)",rx:1.5}));
     for(var f=1;f<=NF;f++)
       svg.appendChild(mk("line",{x1:X0,y1:Y0+FH*f,x2:X0+SP*5,y2:Y0+FH*f,stroke:"var(--line)","stroke-width":1.5}));
     for(var s=0;s<6;s++)
@@ -192,7 +192,7 @@
         g.appendChild(mk("line",{x1:x+5,y1:y-5,x2:x-5,y2:y+5}));
         svg.appendChild(g);
       } else if(fr===0){
-        svg.appendChild(mk("circle",{cx:x,cy:y,r:5.5,fill:"none",stroke:"var(--paper)","stroke-width":1.8}));
+        svg.appendChild(mk("circle",{cx:x,cy:y,r:5.5,fill:"none",stroke:"var(--fg)","stroke-width":1.8}));
       }
     });
 
@@ -210,9 +210,9 @@
       else { pos=B; op=e; }
       var cx=X0+SP*pos.s, cy=Y0+FH*(pos.f-1)+FH/2;
       svg.appendChild(mk("circle",{cx:cx,cy:cy,r:10.5,
-        fill: held?"var(--amber)":"var(--paper)", opacity:op}));
+        fill: held?"var(--mark)":"var(--fg)", opacity:op}));
       svg.appendChild(tx(cx,cy+4,fg,{size:12,weight:800,mono:true,
-        fill: held?"#241703":"var(--ink)", }));
+        fill: held?"#111418":"var(--bg)", }));
     });
     return svg;
   }
@@ -248,7 +248,7 @@
     var anc=anchors();
     var an=document.createElement("p"); an.className="anchor";
     an.innerHTML = anc.length
-      ? "不用動的手指：<b>"+anc.map(function(f){return f+"號";}).join("、")+"</b>（圖上橘色）。按著別放。"
+      ? "不用動的手指：<b>"+anc.map(function(f){return f+"號";}).join("、")+"</b>（圖上黃色）。按著別放。"
       : "這組沒有共同的支點手指，整隻手要重新擺。慢慢來，先求準。";
     c.appendChild(an);
 
@@ -300,17 +300,17 @@
     for(var i=0;i<N;i++){
       var semi=lo+Math.floor(i/7)*12+WPC[i%7];
       svg.appendChild(mk("rect",{x:i*WW,y:0,width:WW-1.5,height:WH,rx:2.5,
-        fill:on[semi]?"var(--amber)":"var(--paper)"}));
+        fill:on[semi]?"var(--mark)":"var(--key-white)",stroke:"var(--key-black)"}));
       if(on[semi]){
         svg.appendChild(tx(i*WW+(WW-1.5)/2, WH-11, NOTE[semi%12],
-          {size:10,weight:800,mono:true,fill:"#241703"}));
+          {size:10,weight:800,mono:true,fill:"#111418"}));
       }
     }
     for(var o=0;o<oct;o++){
       [1,3,6,8,10].forEach(function(pc){
         var idx=o*7+BPREV[pc], semi=lo+o*12+pc;
         svg.appendChild(mk("rect",{x:idx*WW+WW-BW/2,y:0,width:BW,height:BH,rx:2,
-          fill:on[semi]?"var(--amber)":"var(--ink)"}));
+          fill:on[semi]?"var(--mark)":"var(--key-black)"}));
       });
     }
     return svg;
@@ -365,7 +365,7 @@
 
     pProg.forEach(function(n,i){
       svg.appendChild(mk("rect",{x:X0+BW*i+2,y:14,width:BW-4,height:38,rx:6,
-        fill:"var(--ink-3)",stroke:"var(--line)"}));
+        fill:"var(--fill)",stroke:"var(--line)"}));
       svg.appendChild(tx(X0+BW*i+BW/2,39,n,{size:16,weight:800,mono:true}));
     });
     svg.appendChild(tx(X0,8,"和弦",{size:9.5,fill:"var(--dim)",anchor:"start"}));
@@ -386,7 +386,7 @@
       pts.push([X0+BW*4,yD]);
     }
     var d=pts.map(function(p,i){ return (i?"L":"M")+p[0]+" "+p[1]; }).join(" ");
-    svg.appendChild(mk("path",{d:d,fill:"none",stroke:"var(--amber)",
+    svg.appendChild(mk("path",{d:d,fill:"none",stroke:"var(--fg)",
       "stroke-width":2.4,"stroke-linejoin":"round"}));
     svg.appendChild(tx(W-4,yU-5,"放",{size:9.5,fill:"var(--dim)",anchor:"end"}));
     svg.appendChild(tx(W-4,yD+13,"踩",{size:9.5,fill:"var(--dim)",anchor:"end"}));
@@ -394,7 +394,7 @@
     if(playhead!==null){
       var px=X0+BW*4*playhead;
       svg.appendChild(mk("line",{x1:px,y1:10,x2:px,y2:118,
-        stroke:"var(--paper)","stroke-width":1.2,opacity:.7}));
+        stroke:"var(--fg)","stroke-width":1.2,opacity:.7}));
     }
     return svg;
   }
@@ -455,7 +455,7 @@
       var w=document.createElement("div"); w.style.textAlign="center";
       w.appendChild(miniKeys(v.notes, 60, 2));
       var l=document.createElement("div");
-      l.style.cssText="font-size:11.5px;color:var(--dim);letter-spacing:.1em;margin-top:7px";
+      l.style.cssText="font-size:15px;color:var(--dim);letter-spacing:.1em;margin-top:7px";
       l.textContent=v.label+"　最低音 "+NOTE[v.notes[0]%12];
       w.appendChild(l);
       var bt=document.createElement("button");
@@ -497,7 +497,7 @@
       var w=document.createElement("div"); w.style.textAlign="center";
       w.appendChild(miniKeys(VOICING[vMode].chords[i], 60, 2));
       var l=document.createElement("div");
-      l.style.cssText="font-family:Archivo,sans-serif;font-weight:700;font-size:13px;margin-top:7px";
+      l.style.cssText="font-family:Archivo,sans-serif;font-weight:700;font-size:16px;margin-top:7px";
       l.textContent=nm;
       w.appendChild(l);
       vbox.appendChild(w);

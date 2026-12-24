@@ -13,84 +13,84 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap"></noscript>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#121A18">
+<meta name="theme-color" content="#FDFDFB">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <script>
 /* tokens.css 載入失敗時的 inline fallback。值要與 shared/tokens.css 一致。 */
 (function(){
-  if(getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()) return;
+  if(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()) return;
   var s=document.createElement("style");
-  s.textContent=":root{--ink:#121A18;--ink-2:#1A2523;--ink-3:#243230;--line:#2E3E3A;"+
-    "--paper:#F2EFE6;--dim:#7E8C87;--amber:#E9A63C;--good:#5FBF8F;--bad:#D8695E;--radius:10px}"+
-    ".mp-back{display:inline-block;margin:14px 0 0;font-size:12px;color:#7E8C87;text-decoration:none}";
+  s.textContent=":root{--bg:#FDFDFB;--surface:#FFFFFF;--fill:#EEF0F2;--line:#C3C8CE;"+
+    "--fg:#111418;--dim:#4A525B;--mark:#FFE14D;--good:#0B6B45;--bad:#B3261E;--radius:6px;--key-white:#fff;--key-black:#111418}"+
+    ".mp-back{display:inline-block;margin:14px 0 0;font-size:15px;color:#4A525B;text-decoration:none}";
   document.head.appendChild(s);
 })();
 </script>
 <style>
   *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ background:var(--ink); color:var(--paper);
+  body{ background:var(--bg); color:var(--fg);
         font-family:"Noto Sans TC", system-ui, sans-serif;
         -webkit-font-smoothing:antialiased; padding-bottom:40px; }
   .wrap{ max-width:640px; margin:0 auto; padding:0 14px; }
 
   header{ padding:16px 0 12px; border-bottom:1px solid var(--line);
           display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  h1{ font-size:15px; font-weight:700; letter-spacing:.08em; }
-  .run{ background:var(--paper); color:var(--ink); border:none; border-radius:9px;
-        padding:10px 22px; font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; }
-  .run.on{ background:var(--amber); color:#241703; }
-  .run:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  h1{ font-size:18px; font-weight:700; letter-spacing:.08em; }
+  .run{ background:var(--fg); color:var(--bg); border:none; border-radius:9px;
+        padding:10px 22px; font-family:inherit; font-size:17px; font-weight:700; cursor:pointer; }
+  .run.on{ background:var(--mark); color:#111418; }
+  .run:focus-visible{ outline:2px solid var(--fg); outline-offset:3px; }
 
   .picker{ display:flex; align-items:center; gap:10px; margin:14px 0 6px; flex-wrap:wrap; }
-  .picker label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
-  select{ background:var(--ink-3); color:var(--paper); border:1px solid var(--line);
-          border-radius:8px; padding:8px 11px; font-family:inherit; font-size:13.5px; cursor:pointer; }
-  select:focus{ outline:2px solid var(--amber); outline-offset:1px; }
-  .meta{ font-size:11.5px; color:var(--dim); line-height:1.7; margin-bottom:10px; }
+  .picker label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
+  select{ background:var(--fill); color:var(--fg); border:1px solid var(--line);
+          border-radius:8px; padding:8px 11px; font-family:inherit; font-size:16px; cursor:pointer; }
+  select:focus{ outline:2px solid var(--fg); outline-offset:1px; }
+  .meta{ font-size:15px; color:var(--dim); line-height:1.7; margin-bottom:10px; }
 
   canvas{ display:block; width:100%; border:1px solid var(--line);
-          border-radius:12px; background:var(--ink-2); }
+          border-radius:12px; background:var(--surface); }
 
-  .fb{ background:var(--ink-2); border:1px solid var(--line); border-radius:12px;
+  .fb{ background:var(--surface); border:1px solid var(--line); border-radius:12px;
        padding:14px 15px; margin-top:12px; }
   .fbrow{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
   .fbrow:last-of-type{ margin-bottom:0; }
-  .fblab{ font-size:12px; color:var(--dim); }
-  .fbval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:17px;
+  .fblab{ font-size:15px; color:var(--dim); }
+  .fbval{ font-family:"Archivo",sans-serif; font-weight:800; font-size:20px;
           font-variant-numeric:tabular-nums; }
-  .fbval.ok{ color:var(--good); } .fbval.off{ color:var(--amber); } .fbval.bad{ color:var(--bad); }
-  .fbnote{ font-size:12px; color:var(--dim); line-height:1.7; margin-top:10px;
+  .fbval.ok{ color:var(--good); } .fbval.off{ color:var(--fg); } .fbval.bad{ color:var(--bad); }
+  .fbnote{ font-size:15px; color:var(--dim); line-height:1.7; margin-top:10px;
            padding-top:10px; border-top:1px solid var(--line); }
-  .fbnote b{ color:var(--paper); font-weight:500; }
+  .fbnote b{ color:var(--fg); font-weight:500; }
 
   .panel{ border-top:1px solid var(--line); margin-top:16px; padding-top:14px;
           display:flex; flex-direction:column; gap:13px; }
   .row{ display:flex; flex-wrap:wrap; align-items:center; gap:11px 20px; }
   .field{ display:flex; align-items:center; gap:9px; }
-  .field > label{ font-size:11.5px; color:var(--dim); letter-spacing:.08em; }
-  .step{ width:40px; height:40px; border-radius:8px; background:var(--ink-3);
-         color:var(--paper); border:1px solid var(--line); cursor:pointer; font-size:16px; }
+  .field > label{ font-size:15px; color:var(--dim); letter-spacing:.08em; }
+  .step{ width:40px; height:40px; border-radius:8px; background:var(--fill);
+         color:var(--fg); border:1px solid var(--line); cursor:pointer; font-size:18px; }
   .step:hover{ background:var(--line); }
   .bv{ font-family:"Archivo",sans-serif; font-weight:700; font-size:22px;
        min-width:56px; text-align:center; font-variant-numeric:tabular-nums; }
   .seg{ display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
   .seg button{ background:transparent; color:var(--dim); border:none;
-               border-right:1px solid var(--line); padding:8px 12px; font-size:12.5px;
+               border-right:1px solid var(--line); padding:8px 12px; font-size:15px;
                cursor:pointer; font-family:inherit; }
   .seg button:last-child{ border-right:none; }
-  .seg button[aria-pressed="true"]{ background:var(--paper); color:var(--ink); font-weight:700; }
-  .seg button:focus-visible{ outline:2px solid var(--amber); outline-offset:-2px; }
+  .seg button[aria-pressed="true"]{ background:var(--fg); color:var(--bg); font-weight:700; }
+  .seg button:focus-visible{ outline:2px solid var(--fg); outline-offset:-2px; }
 
-  .err{ background:rgba(216,105,94,.1); border-left:2px solid var(--bad);
-        border-radius:0 7px 7px 0; padding:11px 13px; font-size:12.5px;
-        line-height:1.75; color:#F0D6D2; }
+  .err{ background:rgba(179,38,30,.1); border-left:2px solid var(--bad);
+        border-radius:0 7px 7px 0; padding:11px 13px; font-size:15px;
+        line-height:1.75; color:#5C120E; }
   .err b{ color:var(--bad); }
   .err code{ font-family:"Archivo",monospace; background:rgba(0,0,0,.25);
              padding:1px 5px; border-radius:3px; }
 </style>
-<link rel="stylesheet" href="shared/skin.css">
+<link rel="stylesheet" href="shared/chart.css">
 </head>
 <body>
 <div class="wrap">
@@ -162,7 +162,7 @@
   "use strict";
 
   if(!window.MP||!MP.chords||!MP.theory||!MP.store||!MP.pitch||!MP.audio||!MP.clock||!MP.timing){
-    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.9;color:#F2EFE6">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js、shared/audio.js、shared/clock.js、shared/timing.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
+    document.body.innerHTML='<p style="max-width:640px;margin:48px auto;padding:0 16px;font-family:system-ui,sans-serif;font-size:17px;line-height:1.9;color:#111418">共用檔案載入失敗（需要 shared/chords.js、shared/pitch.js、shared/audio.js、shared/clock.js、shared/timing.js）。請確認這個 HTML 與 shared/ 資料夾放在同一層。</p>';
     return;
   }
 
@@ -193,7 +193,7 @@
   }
 
   var EX={
-    emam:{ name:"Em ↔ Am 交替", note:"對應進度第 4 關。看橘色的塊——那是不用動的手指位置。", len:8,
+    emam:{ name:"Em ↔ Am 交替", note:"對應進度第 4 關。看黃色的塊——那是不用動的手指位置。", len:8,
       e:[ chord(0,3.6,"Em"), chord(4,3.6,"Am") ] },
 
     ade:{ name:"A – D – E 循環", note:"對應進度第 6 關。D 只彈四條弦,注意左邊兩條沒有塊。", len:12,
@@ -406,11 +406,11 @@
 
     // 弦道
     for(var s=0;s<6;s++){
-      g.strokeStyle="#22302C"; g.lineWidth=3.4-s*0.42;
+      g.strokeStyle="#4A525B"; g.lineWidth=3.4-s*0.42;
       g.beginPath(); g.moveTo(laneX(s),0); g.lineTo(laneX(s),HIT); g.stroke();
     }
     // 拍線
-    g.strokeStyle="#1E2A27"; g.lineWidth=1;
+    g.strokeStyle="#D5D9DE"; g.lineWidth=1;
     for(var k=0;k<=S.lead+1;k++){
       var bt=Math.ceil(t/sp)*sp+k*sp;
       var y=HIT-(bt-t)*P;
@@ -430,43 +430,43 @@
         e.frets.forEach(function(fr,s){
           if(fr===null) return;
           var cx=laneX(s), y0=Math.max(top,-24), y1=Math.min(bot,HIT);
-          g.fillStyle = fr===0 ? (live?"#F2EFE6":"#C9C4B6") : (live?"#E9A63C":"#B9832C");
+          g.fillStyle = fr===0 ? (live?"#FFE14D":"#E4E7EA") : (live?"#FFE14D":"#E0A800");
           rr(cx-BW/2, y0, BW, Math.max(4,y1-y0), 5);
           if(y1-y0>18){
-            g.fillStyle="#1A1206"; g.font="700 13px Archivo, sans-serif";
+            g.fillStyle="#111418"; g.font="700 17px Archivo, sans-serif";
             g.textAlign="center"; g.textBaseline="middle";
             g.fillText(fr, cx, y1-11);
           }
         });
 
         if(e.label && bot>0 && bot<HIT+30){
-          g.fillStyle= live?"#F2EFE6":"#7E8C87";
-          g.font="700 12px 'Noto Sans TC', sans-serif";
+          g.fillStyle= live?"#111418":"#4A525B";
+          g.font="700 16px 'Noto Sans TC', sans-serif";
           g.textAlign="left"; g.textBaseline="alphabetic";
           g.fillText(e.label, 4, Math.min(bot-5, HIT-5));
         }
         if(e.dir && bot>0 && bot<HIT+20){
-          g.fillStyle= live?"#E9A63C":"#5A6864";
-          g.font="700 15px Archivo, sans-serif"; g.textAlign="right";
+          g.fillStyle= live?"#111418":"#4A525B";
+          g.font="700 20px Archivo, sans-serif"; g.textAlign="right";
           g.fillText(e.dir==="D"?"↓":"↑", W-5, Math.min(bot-5, HIT-5));
         }
       });
     }
 
     // 判定線
-    g.strokeStyle="#E9A63C"; g.lineWidth=2;
+    g.strokeStyle="#111418"; g.lineWidth=4;
     g.beginPath(); g.moveTo(0,HIT); g.lineTo(W,HIT); g.stroke();
 
     // 弦名腳座
     var SN=["E","A","D","G","B","e"];
-    g.fillStyle="#1A2523"; g.fillRect(0,HIT+2,W,FOOT-2);
+    g.fillStyle="#EEF0F2"; g.fillRect(0,HIT+2,W,FOOT-2);
     for(var s2=0;s2<6;s2++){
-      g.strokeStyle="#2E3E3A"; g.lineWidth=3.4-s2*0.42;
+      g.strokeStyle="#4A525B"; g.lineWidth=3.4-s2*0.42;
       g.beginPath(); g.moveTo(laneX(s2),HIT+4); g.lineTo(laneX(s2),HIT+40); g.stroke();
-      g.fillStyle="#7E8C87"; g.font="700 12px Archivo, sans-serif";
+      g.fillStyle="#111418"; g.font="700 16px Archivo, sans-serif";
       g.textAlign="center"; g.textBaseline="alphabetic";
       g.fillText(SN[s2], laneX(s2), HIT+58);
-      g.fillStyle="#4E5C58"; g.font="500 9px 'Noto Sans TC', sans-serif";
+      g.fillStyle="#4A525B"; g.font="500 11px 'Noto Sans TC', sans-serif";
       g.fillText("第"+(6-s2)+"弦", laneX(s2), HIT+70);
     }
 
@@ -539,7 +539,7 @@
       return;
     }
     var extra = scoreRow() + (lastMsg
-      ? MP.timing.row("音準", lastMsg, lastMsg.indexOf("對")>0?"ok":"bad", "font-size:13px")
+      ? MP.timing.row("音準", lastMsg, lastMsg.indexOf("對")>0?"ok":"bad", "font-size:16px")
       : "");
     /* 建議文案是吉他自己的：慢了通常是「換和弦來不及」 */
     var advice = st.onTime ? "時間差很小,這樣就對了。"
