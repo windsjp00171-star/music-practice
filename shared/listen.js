@@ -29,8 +29,9 @@
     });
   }
 
-  /* onStrum(vec)：聽到一下像和弦的聲音。回傳 Promise<{ stop }>；失敗 reject 中文訊息 */
-  function start(onStrum){
+  /* onStrum(vec, pc)：聽到一下像和弦的聲音。opts.single＝只彈一個音，pc 是音名 0~11。
+     回傳 Promise<{ stop }>；失敗 reject 中文訊息 */
+  function start(onStrum, opts){
     return MP.pitch.requestMic({ fftSize: 16384 }).then(function(mic){
       var freq = new Float32Array(mic.analyser.frequencyBinCount);
       var onset = MP.timing.createOnsetDetector({ minRms: 0.01, rise: 1.7, guard: 0.3 });
@@ -44,17 +45,22 @@
         for(i = mic.buf.length - 2048; i < mic.buf.length; i++) s += mic.buf[i] * mic.buf[i];
         if(!pending){
           if(onset.feed(Math.sqrt(s / 2048), now) && now > dead)
-            pending = { at: [now + 0.42, now + 0.48, now + 0.54], frames: [] };
+            pending = { at: [now + 0.42, now + 0.48, now + 0.54], frames: [], pc: null };
           return;
         }
         if(now < pending.at[pending.frames.length]) return;
         mic.analyser.getFloatFrequencyData(freq);
         pending.frames.push(MP.chroma.semitones(freq, mic.ctx.sampleRate, null));
+        if(opts && opts.single && pending.pc === null){
+          var d = MP.pitch.detect(mic.buf.subarray(mic.buf.length - 4096), mic.ctx.sampleRate, { minRms: 0.005 });
+          if(d.freq) pending.pc = ((Math.round(MP.pitch.ftom(d.freq)) % 12) + 12) % 12;
+        }
         if(pending.frames.length < 3) return;
         var f = pending.frames;
         var semi = f[0].map(function(_, k){ return (f[0][k] + f[1][k] + f[2][k]) / 3; });
+        var pc = pending.pc;
         pending = null; dead = now + 0.35;
-        if(MP.chroma.hasChord(semi)) onStrum(MP.chroma.chroma(semi));
+        if(opts && opts.single ? pc !== null : MP.chroma.hasChord(semi)) onStrum(MP.chroma.chroma(semi), pc);
       })();
       return { stop: function(){ cancelAnimationFrame(raf); MP.pitch.releaseMic(mic); } };
     }).catch(function(e){

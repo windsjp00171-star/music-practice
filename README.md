@@ -63,6 +63,7 @@ start chrome --new-window --incognito "https://windsjp00171-star.github.io/music
 
 | 模組 | 做什麼 | 需要麥克風 |
 |---|---|---|
+| `piano-fall.html` | 鋼琴落下音符：等待／跟拍、分手練 | 選用 |
 | `cards.html` | 和弦閃卡：先回想再看按法 | 選用 |
 | `switch.html` | 一分鐘換和弦：次數紀錄與匯出匯入 | 選用 |
 | `zero.html` | 弦名、格數、手指編號、鍵盤地標、指法圖怎麼看 | — |

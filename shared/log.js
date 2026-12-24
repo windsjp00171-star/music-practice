@@ -48,7 +48,8 @@
     "falling-guitar": "掉落練習 · 吉他",
     "playalong":      "跟著彈",
     "listen":         "聽我彈",
-    "switch":         "一分鐘換和弦"
+    "switch":         "一分鐘換和弦",
+    "piano-fall":     "鋼琴落下音符"
   };
 
   function store(){ return MP.store; }
