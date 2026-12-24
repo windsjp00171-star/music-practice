@@ -20,7 +20,7 @@
 
   function empty(){
     return { version: 1, lastInstrument: "guitar",
-             guitar: { cards: {}, switchScores: [] },
+             guitar: { cards: {}, switchScores: [], strumScores: [] },
              piano:  { cards: {}, switchScores: [] } };
   }
 
@@ -37,6 +37,10 @@
           out[i].cards[c] = { box: Math.floor(k.box), dueAt: k.dueAt, streak: k.streak > 0 ? Math.floor(k.streak) : 0 };
       });
       out[i].switchScores = (Array.isArray(s.switchScores) ? s.switchScores : []).filter(validScore);
+      if(i === "guitar") out[i].strumScores = (Array.isArray(s.strumScores) ? s.strumScores : []).filter(function(x){
+        return !!x && typeof x.pattern === "string" && x.bpm > 0 && x.rate >= 0 && x.rate <= 100 &&
+               /^\d{4}-\d\d-\d\d$/.test(x.date);
+      });
     });
     return out;
   }
