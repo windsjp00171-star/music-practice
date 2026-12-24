@@ -17,6 +17,8 @@
   .now{ display:flex; justify-content:space-between; align-items:baseline; font-family:"Archivo",system-ui,sans-serif; font-weight:800; }
   #chord{ font-size:96px; line-height:1.1; }
   #next{ font-size:36px; color:var(--dim); }
+  #msg{ font-size:20px; font-weight:700; }
+  .retry{ display:block; text-align:center; padding:14px; border:1px solid var(--fg); border-radius:var(--radius); color:var(--fg); background:var(--mark); }
   .note{ font-size:16px; color:var(--dim); }
   .wide{ width:100%; margin-top:10px; }
   .tall{ min-height:88px; font-size:24px !important; }
@@ -28,7 +30,11 @@
   <a class="mp-back" href="index.html">← 全部模組</a>
   <header><h1>鋼琴落下音符</h1><button id="help" type="button">？ 教學</button></header>
 
+  <div id="msg" aria-live="polite"></div>
   <div id="setup">
+    <div class="row" data-tour="song"><label for="song">曲目</label><select id="song"></select></div>
+    <div class="row" id="sectionRow"><label for="section">段落</label><select id="section"></select></div>
+    <div class="row" id="pctRow"><label for="pct">速度</label><select id="pct"><option value="60">60%</option><option value="80">80%</option><option value="100">100%</option></select></div>
     <div class="row" data-tour="mode" id="mode">
       <button type="button" data-v="wait">等我按對</button>
       <button type="button" data-v="tempo">跟著拍子</button>
@@ -43,13 +49,13 @@
       <button type="button" data-v="inversion">轉位</button>
     </div>
     <div class="row" data-tour="part"><label for="from">從</label><select id="from"></select><label for="to">到</label><select id="to"></select></div>
-    <div class="row"><label for="beats">幾拍換</label><select id="beats"><option value="4">4 拍</option><option value="2">2 拍</option></select>
+    <div class="row" id="builtinRow"><label for="beats">幾拍換</label><select id="beats"><option value="4">4 拍</option><option value="2">2 拍</option></select>
       <label for="bpm">速度</label><select id="bpm"></select></div>
     <div data-tour="start">
       <button class="wide main tall" id="start" type="button">開始（自己確認）</button>
       <button class="wide" id="startMic" type="button">開始（麥克風判斷）</button>
     </div>
-    <p class="note">黃色是右手，綠色是左手。彈 4 輪，第 4 輪不顯示音符，看和弦名稱憑記憶彈。麥克風只聽和弦對不對（左手單獨練時聽音名），聽不出哪隻手按錯、也分不出原位轉位。練的時候先不要踩踏板。</p>
+    <p class="note">黃色是右手，綠色是左手。彈 4 輪（整首歌只走 1 輪），第 4 輪不顯示音符，看和弦名稱憑記憶彈。麥克風只聽和弦對不對（左手單獨練時聽音名），聽不出哪隻手按錯、也分不出原位轉位。練的時候先不要踩踏板。</p>
   </div>
 
   <div id="run" hidden>
@@ -62,10 +68,10 @@
     </div>
     <button class="wide" id="stop" type="button">停止</button>
   </div>
-  <p id="msg" aria-live="polite"></p>
 </div>
 
 <script src="shared/chords.js"></script>
+<script src="shared/theory.js"></script>
 <script src="shared/store.js"></script>
 <script src="shared/pitch.js"></script>
 <script src="shared/audio.js"></script>
@@ -75,6 +81,7 @@
 <script src="shared/drill.js"></script>
 <script src="shared/listen.js"></script>
 <script src="shared/falling-notes.js"></script>
+<script src="shared/song.js"></script>
 <script src="shared/prefs.js"></script>
 <script src="shared/wake.js"></script>
 <script src="shared/log.js"></script>
@@ -84,10 +91,11 @@
 (function(){
   "use strict";
   var $=function(id){ return document.getElementById(id); };
-  var F=MP.fallingNotes, PR=MP.chords.PIANO_PRACTICE, SONG=["G","D","Em","C"], ROUNDS=4, AHEAD=4;
+  var F=MP.fallingNotes, AHEAD=4;
+  var song=MP.song.BUILTIN, rounds=4, meter=4, bpm=60, practice=null;
   var W=360, H=420, KB=96, HIT=H-KB;
   var cv=$("cv"), g=cv.getContext("2d");
-  var S={ mode:"wait", hand:"R", voicing:"root", beats:"4", bpm:"60", from:"0", to:"3" };
+  var S={ song:"", pct:"60", mode:"wait", hand:"R", voicing:"root", beats:"4", bpm:"60", from:"0", to:"3" };
   var saved=MP.prefs?MP.prefs.load("piano-fall",S):S;
   Object.keys(S).forEach(function(k){ S[k]=String(saved[k]); });
 
@@ -97,8 +105,9 @@
   function fill(sel, items){
     items.forEach(function(x){ var o=document.createElement("option"); o.value=x[0]; o.textContent=x[1]; sel.appendChild(o); });
   }
-  fill($("from"), SONG.map(function(c,i){ return [i,"第 "+(i+1)+" 個 "+c]; }));
-  fill($("to"), SONG.map(function(c,i){ return [i,"第 "+(i+1)+" 個 "+c]; }));
+  function bars(){
+    ["from","to"].forEach(function(id){ $(id).textContent=""; fill($(id), song.bars.map(function(c,i){ return [i,"第 "+(i+1)+" 個 "+c]; })); });
+  }
   var sp=[]; for(var b=40;b<=100;b+=5) sp.push([b,b+" 拍／分"]); fill($("bpm"), sp);
 
   function paintSetup(){
@@ -107,12 +116,14 @@
     });
     ["from","to","beats","bpm"].forEach(function(id){ $(id).value=S[id]; if(!$(id).value){ $(id).selectedIndex=0; S[id]=$(id).value; } });
     $("voicing").hidden=S.hand==="L";
+    var own=song!==MP.song.BUILTIN;
+    $("pctRow").hidden=!own; $("builtinRow").hidden=own; $("pct").value=S.pct;
   }
   function keep(){ if(MP.prefs) MP.prefs.save("piano-fall",S); }
   ["mode","hand","voicing"].forEach(function(id){
     $(id).addEventListener("click",function(e){ var x=e.target.closest("button"); if(!x) return; S[id]=x.dataset.v; keep(); paintSetup(); });
   });
-  ["from","to","beats","bpm"].forEach(function(id){
+  ["from","to","beats","bpm","pct"].forEach(function(id){
     $(id).addEventListener("change",function(){
       S[id]=this.value;
       if(+S.from>+S.to){ if(id==="from") S.to=S.from; else S.from=S.to; }
@@ -141,7 +152,7 @@
   function roundOf(i){ return Math.floor(i/list.length); }
 
   function draw(){
-    var cur=ev(Math.min(idx,total-1)), hidden=roundOf(Math.min(idx,total-1))===ROUNDS-1;
+    var cur=ev(Math.min(idx,total-1)), hidden=roundOf(Math.min(idx,total-1))===3;
     g.clearRect(0,0,W,H);
     var per=HIT/AHEAD;
     g.strokeStyle="#D5D9DE"; g.lineWidth=1;
@@ -149,7 +160,7 @@
     var lit={};
     for(var i=Math.max(0,idx-1);i<total;i++){
       var e=ev(i); if(e.beat-pos>AHEAD) break;
-      if(roundOf(i)===ROUNDS-1 || e.beat+e.dur<pos) continue;
+      if(roundOf(i)===3 || e.beat+e.dur<pos) continue;
       var bot=HIT-(e.beat-pos)*per, top=bot-e.dur*per+6;
       e.notes.forEach(function(n){
         var key=keys[n.midi], y1=Math.min(bot,HIT);
@@ -178,8 +189,9 @@
       });
     });
     $("chord").textContent=cur.chord;
+    $("answer").hidden=S.mode!=="wait"||(!!mic&&cur.notes.length>0);   /* 沒有音符的和弦麥克風判不了，自己按 */
     $("next").textContent=idx+1<total?"下一個 "+ev(idx+1).chord:"";
-    $("round").textContent="第 "+(roundOf(Math.min(idx,total-1))+1)+" 輪／共 "+ROUNDS+" 輪"+(hidden?"　憑記憶彈":"");
+    $("round").textContent="第 "+(roundOf(Math.min(idx,total-1))+1)+" 輪／共 "+rounds+" 輪"+(hidden?"　憑記憶彈":"");
   }
 
   /* ---------- 進行 ---------- */
@@ -187,19 +199,19 @@
     if(!running) return;
     raf=requestAnimationFrame(frame);
     var now=performance.now()/1000, dt=Math.min(0.1, now-last); last=now;
-    var to=pos+dt*(+S.bpm)/60;
+    var to=pos+dt*bpm/60;
     if(S.mode==="wait"){
       /* 停在還沒彈對的那一組；全部彈完就讓最後一組走完 */
       if(idx<total) to=Math.min(to, ev(idx).beat);
     } else {
       /* 跟拍：這一組的時間走完還沒聽到，就算漏了，繼續走 */
       while(idx<total && to>=ev(idx).beat+ev(idx).dur){
-        if(mic && !done[idx]) missed.push(ev(idx).chord);
+        if(mic && !done[idx] && ev(idx).notes.length) missed.push([idx?ev(idx-1).chord:null, ev(idx).chord]);
         idx++;
       }
     }
     var beat=Math.floor(to);
-    if(!mic && S.mode==="tempo" && actx && beat>=clickAt && to>=0){ MP.audio.click(actx,actx.destination,actx.currentTime,beat%4===0); clickAt=beat+1; }
+    if(!mic && S.mode==="tempo" && actx && beat>=clickAt && to>=0){ MP.audio.click(actx,actx.destination,actx.currentTime,beat%meter===0); clickAt=beat+1; }
     pos=to;
     draw();
     var end=ev(total-1);
@@ -217,12 +229,13 @@
     var want=S.mode==="wait"?idx:null;
     if(want===null){
       /* 聽到聲音比實際彈的時間晚約半秒 */
-      var at=pos-0.5*(+S.bpm)/60;
+      var at=pos-0.5*bpm/60;
       for(var i=Math.max(0,idx-1);i<total;i++){ var e=ev(i); if(at>=e.beat-1 && at<e.beat+e.dur && !done[i]){ want=i; break; } }
     }
     if(want===null || want>=total || ev(want).beat-pos>1) return;
     var chord=ev(want).chord, ok, best;
-    if(S.hand==="L"){ ok=pc===PR.bass[chord]%12; best=MP.pitch.NOTE_NAMES[pc]; }
+    if(!ev(want).notes.length) return;
+    if(S.hand==="L"){ ok=pc===practice.bass[chord]%12; best=MP.pitch.NOTE_NAMES[pc]; }
     else { var r=MP.chroma.judge(vec,tpl,chord); ok=r.accept; best=r.best; }
     if(!ok){
       if(S.mode==="wait"){ errors++; $("msg").textContent="聽起來比較像 "+best+"，再彈一次 "+chord+"。"; }
@@ -232,24 +245,36 @@
     if(S.mode==="wait") advance();
   }
 
+  function part(){ return song.bars.slice(+S.from, +S.to+1); }
+  function events(chords){
+    practice=MP.song.practiceFor(chords);
+    return F.events({ chords:chords, beats:meter, hand:S.hand, voicing:S.voicing, practice:practice });
+  }
   function templates(){
-    if(S.hand==="R" && S.voicing==="inversion") return MP.listen.templates("piano");
-    var t={};
-    F.events({ chords:SONG, beats:4, hand:S.hand, voicing:S.voicing, practice:PR }).forEach(function(e){
-      t[e.chord]=MP.chroma.templateFromNotes(e.notes.map(function(n){ return n.midi; }));
+    meter=song===MP.song.BUILTIN?+S.beats:song.beats;
+    return (S.hand==="R" && S.voicing==="inversion"?MP.listen.templates("piano"):Promise.resolve({})).then(function(cal){
+      var t={};
+      events(part()).forEach(function(e){
+        if(e.notes.length) t[e.chord]=cal[e.chord]||MP.chroma.templateFromNotes(e.notes.map(function(n){ return n.midi; }));
+      });
+      return t;
     });
-    return Promise.resolve(t);
   }
 
   function begin(){
-    var chords=SONG.slice(+S.from, +S.to+1);
-    list=F.events({ chords:chords, beats:+S.beats, hand:S.hand, voicing:S.voicing, practice:PR });
-    loopBeats=chords.length*(+S.beats); total=list.length*ROUNDS;
+    var own=song!==MP.song.BUILTIN, chords=part();
+    meter=own?song.beats:+S.beats; bpm=own?song.bpm*S.pct/100:+S.bpm;
+    rounds=own && chords.length===song.bars.length?1:4;
+    list=events(chords);
+    if(!list.some(function(e){ return e.notes.length; })){
+      if(mic){ mic.stop(); mic=null; }
+      $("msg").textContent="這一段的和弦都畫不出音符，換一段試試。"; return;
+    }
+    loopBeats=chords.length*meter; total=list.length*rounds;
     layout();
     pos=-AHEAD; idx=0; errors=0; missed=[]; done=[]; clickAt=0; running=true;
     last=performance.now()/1000;
     $("setup").hidden=true; $("run").hidden=false; $("msg").textContent="";
-    $("answer").hidden=!!mic || S.mode!=="wait";
     if(MP.wake) MP.wake.on();
     if(MP.log) MP.log.begin("piano-fall");
     MP.clock.fitCanvas(cv,g,W,H,draw);
@@ -263,14 +288,15 @@
     if(MP.wake) MP.wake.off();
     if(MP.log) MP.log.end();
     $("run").hidden=true; $("setup").hidden=false;
-    var text="停止了。";
-    if(complete && S.mode==="wait") text="4 輪彈完，按錯 "+errors+" 次。"+(errors?"":"這組練熟了。");
-    else if(complete && !usedMic) text="4 輪走完。沒開麥克風，有沒有漏換請自己回想。";
+    var box=$("msg");
+    box.textContent="停止了。";
+    if(complete && S.mode==="wait") box.textContent=rounds+" 輪彈完，按錯 "+errors+" 次。"+(errors?"":"這組練熟了。");
+    else if(complete && !usedMic) box.textContent=rounds+" 輪走完。沒開麥克風，有沒有漏換請自己回想。";
     else if(complete){
-      var n={}; missed.forEach(function(c){ n[c]=(n[c]||0)+1; });
-      text=missed.length?"漏掉 "+missed.length+" 次："+Object.keys(n).map(function(c){ return c+" "+n[c]+" 次"; }).join("、")+"。":"4 輪都沒有漏換。";
+      box.textContent=missed.length?"漏掉 "+missed.length+" 次。":"沒有漏換！";
+      MP.song.retry(box,"piano",missed);
     }
-    $("msg").textContent=text;
+    window.scrollTo(0,0);
   }
 
   $("start").onclick=function(){
@@ -288,13 +314,22 @@
   $("wrong").onclick=function(){ errors++; $("msg").textContent="記下來了。看清楚再按一次。"; };
   $("stop").onclick=function(){ finish(false); };
   document.addEventListener("visibilitychange",function(){ if(document.hidden) finish(false); });
+  var picked=null;
+  MP.song.picker($("song"),$("section"),$("sectionRow"),S.song,function(s,sec){
+    var picked0=picked!==null, changed=picked!==s.id+"|"+(sec?sec.from:"");   /* 一開頁保留上次選的範圍 */
+    picked=s.id+"|"+(sec?sec.from:"");
+    song=s; bars();
+    if(changed && picked0){ S.from=String(sec?sec.from:0); S.to=String(sec?sec.to:s.bars.length-1); }
+    paintSetup();
+  });
+  $("song").addEventListener("change",function(){ S.song=this.value; keep(); });
   $("help").onclick=function(){ MP.tour([
+    ["song","可以選「我的曲目」裡的歌。"],
     ["mode","「等我按對」會停著等你，用來記位置；「跟著拍子」不等人，用來練流暢。"],
     ["hand","可以只練一隻手。"],
     ["part","卡在哪兩個和弦，就只循環那一段。"],
     ["start","方塊落到線上就按那個鍵。第 4 輪音符會藏起來。"]
   ]); };
-  paintSetup();
 })();
 </script>
 </body>

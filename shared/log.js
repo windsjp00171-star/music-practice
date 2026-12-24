@@ -50,7 +50,8 @@
     "listen":         "聽我彈",
     "switch":         "一分鐘換和弦",
     "piano-fall":     "鋼琴落下音符",
-    "strum":          "吉他刷弦"
+    "strum":          "吉他刷弦",
+    "song":           "吉他合體與歌曲"
   };
 
   function store(){ return MP.store; }

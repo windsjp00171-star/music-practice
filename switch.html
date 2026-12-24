@@ -210,7 +210,13 @@
     ["start","倒數 3 秒後算 60 秒。手動：換好按一下。麥克風：刷到對的和弦自動算。"],
     ["backfill","紙筆記過的次數可以補登；也可以備份和還原。"]
   ]); };
-  D.load().then(function(v){ data=v; P.instrument(data, paintPairs); $("bdate").value=MP.store.today(); paintPairs(); });
+  D.load().then(function(v){
+    data=v;
+    var q=new URLSearchParams(location.search);                 /* 合體練習的「回去練這一對」 */
+    if(D.PAIRS[q.get("inst")]) data.lastInstrument=q.get("inst");
+    P.instrument(data, paintPairs); $("bdate").value=MP.store.today(); paintPairs();
+    if(D.PAIRS[inst()].indexOf(q.get("pair"))>=0){ $("pair").value=q.get("pair"); paintSetup(); }
+  });
 })();
 </script>
 </body>

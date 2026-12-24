@@ -63,6 +63,7 @@ start chrome --new-window --incognito "https://windsjp00171-star.github.io/music
 
 | 模組 | 做什麼 | 需要麥克風 |
 |---|---|---|
+| `song.html` | 吉他合體與歌曲挑戰 | 選用 |
 | `strum.html` | 吉他刷弦：兩種刷法、麥克風算準度 | 選用 |
 | `piano-fall.html` | 鋼琴落下音符：等待／跟拍、分手練 | 選用 |
 | `cards.html` | 和弦閃卡：先回想再看按法 | 選用 |

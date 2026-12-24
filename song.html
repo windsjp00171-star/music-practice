@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>吉他合體與歌曲</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FDFDFB">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/lesson.css">
+<link rel="stylesheet" href="shared/chart.css">
+<style>
+  .row{ margin-top:10px; align-items:center; }
+  .row > label:first-child{ min-width:4em; }
+  select{ padding:8px 12px; max-width:100%; background:var(--surface); color:var(--fg); font-family:inherit; border-radius:var(--radius); border-style:solid; }
+  .now{ display:flex; justify-content:space-between; align-items:baseline; font-family:"Archivo",system-ui,sans-serif; font-weight:800; }
+  #chord{ font-size:clamp(100px,32vw,150px); line-height:1.1; }
+  #next{ font-size:40px; color:var(--dim); }
+  #strip{ display:flex; gap:4px; overflow-x:hidden; position:relative; }
+  #strip span{ flex:0 0 64px; border:1px solid var(--line); border-radius:var(--radius); text-align:center; font-weight:700; padding:8px 0; }
+  #strip span[aria-current="true"]{ background:var(--mark); border-color:var(--fg); }
+  .grid{ display:flex; gap:3px; margin-top:10px; text-align:center; }
+  .grid b{ flex:1; border:1px solid var(--line); border-radius:var(--radius); font-size:clamp(26px,9vw,46px); line-height:1.6; }
+  .grid b.rest{ color:var(--line); font-weight:400; }
+  .grid b[aria-current="true"]{ background:var(--mark); border-color:var(--fg); }
+  #count{ text-align:center; font-weight:700; font-size:22px; }
+  #msg{ font-size:22px; font-weight:700; }
+  .retry{ display:block; text-align:center; padding:14px; border:1px solid var(--fg); border-radius:var(--radius); color:var(--fg); background:var(--mark); }
+  .note{ font-size:16px; color:var(--dim); }
+  .note a{ color:var(--fg); }
+  .wide{ width:100%; margin-top:10px; }
+  .tall{ min-height:88px; font-size:24px !important; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>吉他合體與歌曲</h1><button id="help" type="button">？ 教學</button></header>
+
+  <div id="msg" aria-live="polite"></div>
+  <div id="setup">
+    <div class="row" data-tour="song"><label for="song">曲目</label><select id="song"></select></div>
+    <p class="note"><a href="songs.html">新增或修改我的曲目</a></p>
+    <div class="row" id="sectionRow"><label for="section">段落</label><select id="section"></select></div>
+    <div class="row" id="pctRow" data-tour="speed"><label for="pct">速度</label><select id="pct"></select></div>
+    <div class="row" id="builtinRow"><label for="bpm">速度</label><select id="bpm"></select><label for="beats">幾拍換</label><select id="beats"><option value="4">4 拍</option><option value="2">2 拍</option></select></div>
+    <div class="row" id="pattern"><button type="button" data-v="down">四下下刷</button><button type="button" data-v="worship">敬拜刷法</button></div>
+    <p class="note" id="info"></p>
+    <label><input type="checkbox" id="sound"> 麥克風模式也放節拍聲（戴耳機）</label>
+    <button class="wide main tall" id="startMic" data-tour="start" type="button">開始（麥克風看換和弦）</button>
+    <button class="wide" id="start" type="button">開始（只跟著彈）</button>
+    <p class="note">麥克風只看每次換和弦有沒有換對，聽不出刷法對不對、也聽不出哪一條弦悶掉。</p>
+  </div>
+
+  <div id="run" hidden>
+    <p id="count"></p>
+    <div class="now"><span id="chord"></span><span id="next"></span></div>
+    <div id="strip" aria-hidden="true"></div>
+    <div class="grid" id="grid" aria-hidden="true"></div>
+    <button class="wide tall" id="stop" type="button">停止</button>
+  </div>
+</div>
+
+<script src="shared/chords.js"></script>
+<script src="shared/theory.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/pitch.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/clock.js"></script>
+<script src="shared/timing.js"></script>
+<script src="shared/chroma.js"></script>
+<script src="shared/drill.js"></script>
+<script src="shared/listen.js"></script>
+<script src="shared/strum.js"></script>
+<script src="shared/song.js"></script>
+<script src="shared/prefs.js"></script>
+<script src="shared/wake.js"></script>
+<script src="shared/log.js"></script>
+<script src="shared/tour.js"></script>
+<script src="shared/sw-register.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){ return document.getElementById(id); };
+  var S={ song:"", pct:"60", bpm:"60", beats:"4", pattern:"down", sound:false };
+  var saved=MP.prefs?MP.prefs.load("song",S):S;
+  Object.keys(S).forEach(function(k){ if(saved[k]!==undefined) S[k]=saved[k]; });
+  var song=MP.song.BUILTIN, section=null, run=null;
+  function keep(){ if(MP.prefs) MP.prefs.save("song",S); }
+  function el(tag,text,parent){ var e=document.createElement(tag); e.textContent=text; parent.appendChild(e); return e; }
+  [60,80,100].forEach(function(v){ el("option",v+"%",$("pct")).value=v; });
+  for(var b=50;b<=100;b+=5) el("option",b+" 拍／分",$("bpm")).value=b;
+
+  function chordsInPlay(){ return section?song.bars.slice(section.from,section.to+1):song.bars; }
+  function paint(){
+    var own=song!==MP.song.BUILTIN;
+    $("pctRow").hidden=!own; $("builtinRow").hidden=own;
+    $("pct").value=S.pct; $("bpm").value=S.bpm; $("beats").value=S.beats; $("sound").checked=S.sound;
+    Array.prototype.forEach.call($("pattern").children,function(x){ x.setAttribute("aria-pressed",String(x.dataset.v===S.pattern)); });
+    var extra=[], none=[];
+    chordsInPlay().forEach(function(c){
+      if(MP.drill.CHORDS.indexOf(c)<0 && extra.indexOf(c)<0){ extra.push(c); if(!MP.chords.GUITAR_SHAPES[c]) none.push(c); }
+    });
+    $("info").textContent=(own?chordsInPlay().length+" 小節，原速 "+song.bpm+"，現在 "+Math.round(song.bpm*S.pct/100)+" 拍／分。":"")
+      +(extra.length?" 超出四個基本和弦："+extra.join("、")+"。":"")
+      +(none.length?" 其中 "+none.join("、")+" 沒有按法資料，麥克風不判斷。":"");
+  }
+  MP.song.picker($("song"),$("section"),$("sectionRow"),S.song,function(s,sec){ song=s; section=sec; if($("song").value!==""||s===MP.song.BUILTIN) S.song=s.id; paint(); });
+  ["pct","bpm","beats"].forEach(function(id){ $(id).onchange=function(){ S[id]=this.value; keep(); paint(); }; });
+  $("song").addEventListener("change",keep);
+  $("sound").onchange=function(){ S.sound=this.checked; keep(); };
+  $("pattern").onclick=function(e){ var x=e.target.closest("button"); if(x){ S.pattern=x.dataset.v; keep(); paint(); } };
+
+  function templates(names){
+    return MP.listen.templates("guitar").then(function(t){
+      names.forEach(function(n){ if(!t[n]&&MP.chords.GUITAR_SHAPES[n]) t[n]=MP.chroma.templateFromNotes(MP.listen.notes("guitar",n)); });
+      var out={}; names.forEach(function(n){ if(t[n]) out[n]=t[n]; });
+      return out;
+    });
+  }
+
+  function begin(mic, tpl){
+    var own=song!==MP.song.BUILTIN, part=chordsInPlay();
+    var beats=own?song.beats:+S.beats, bpm=own?song.bpm*S.pct/100:+S.bpm, beat=60/bpm, bar=beat*beats;
+    var rounds=own&&!section?1:4, bars=[], segs=[];
+    for(var i=0;i<rounds;i++) bars=bars.concat(part);
+    bars.forEach(function(c,i){
+      var last=segs[segs.length-1];
+      if(last&&last.chord===c) last.end=(i+1)*bar;
+      else segs.push({ chord:c, prev:last?last.chord:null, start:i*bar, end:(i+1)*bar, ok:false });
+    });
+    var slots=beats===4?MP.strum.PATTERNS[S.pattern].slots:new Array(beats+1).join("D-");
+    $("grid").textContent=""; $("strip").textContent="";
+    var cells=slots.split("").map(function(s,i){ var c=el("b",i%2?"↑":"↓",$("grid")); if(s==="-") c.className="rest"; return c; });
+    var tiles=bars.map(function(c){ return el("span",c,$("strip")); });
+
+    var ctx=mic?mic.ctx:new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+    var r=run={ mic:mic, ctx:ctx, segs:segs, heard:0, clock:MP.clock.createBeatClock(ctx), start:ctx.currentTime+0.3+bar, shown:-1, raf:null };
+    r.handle=function(vec){
+      if(run!==r) return;
+      var t=r.ctx.currentTime-r.start-0.55;       /* 聽到後約半秒才判斷完 */
+      var seg=null;
+      segs.forEach(function(x){ if(t>=x.start-0.2) seg=x; });
+      if(!seg||t>=bars.length*bar) return;
+      r.heard++;
+      if(tpl[seg.chord]&&MP.chroma.judge(vec,tpl,seg.chord).accept) seg.ok=true;
+    };
+    r.clock.start(r.start-bar,function(){ return beat; },function(i,t){
+      if((!mic||S.sound) && i<beats+bars.length*beats) MP.audio.click(ctx,ctx.destination,t,i%beats===0);
+    });
+    $("setup").hidden=true; $("run").hidden=false; $("msg").textContent="";
+    if(MP.wake) MP.wake.on();
+    if(MP.log) MP.log.begin("song");
+    (function loop(){
+      if(run!==r) return;
+      r.raf=requestAnimationFrame(loop);
+      var t=ctx.currentTime-r.start;
+      var n=Math.max(0,Math.min(bars.length-1,Math.floor(t/bar)));
+      if(n!==r.shown){
+        r.shown=n;
+        tiles.forEach(function(x,i){ x.setAttribute("aria-current",String(i===n)); });
+        $("strip").scrollLeft=tiles[n].offsetLeft-tiles[0].offsetLeft-68;
+        $("chord").textContent=bars[n];
+        $("next").textContent=n+1<bars.length?"下一個 "+bars[n+1]:"最後一小節";
+      }
+      var slot=t<0?-1:Math.floor(t/(beat/2))%slots.length;
+      cells.forEach(function(c,i){ c.setAttribute("aria-current",String(i===slot)); });
+      $("count").textContent=t<0?"預備 "+Math.min(beats,Math.max(1,Math.floor((t+bar)/beat)+1)):"第 "+(n+1)+"／"+bars.length+" 小節";
+      if(t>=bars.length*bar+(mic?1:0.1)) finish(true);
+    })();
+    return r;
+  }
+
+  function finish(complete){
+    var r=run; if(!r) return; run=null;
+    cancelAnimationFrame(r.raf); r.clock.stop();
+    if(r.mic) r.listener.stop(); else r.ctx.close();
+    if(MP.wake) MP.wake.off();
+    if(MP.log) MP.log.end();
+    $("run").hidden=true; $("setup").hidden=false;
+    var box=$("msg"), missed=r.segs.filter(function(x){ return !x.ok && MP.chords.GUITAR_SHAPES[x.chord]; });
+    box.textContent="";
+    if(!complete) box.textContent="停止了。";
+    else if(!r.mic) box.textContent="走完了。有沒有漏換請自己回想。";
+    else if(!r.heard) box.textContent="沒聽到和弦。手機靠近吉他再試。";
+    else if(!missed.length) box.textContent="沒有漏換！";
+    else {
+      el("p","有 "+missed.length+" 次沒聽到換對。",box);
+      MP.song.retry(box,"guitar",missed.map(function(x){ return [x.prev,x.chord]; }));
+    }
+    window.scrollTo(0,0);
+  }
+
+  $("start").onclick=function(){ begin(null,null); };
+  $("startMic").onclick=function(){
+    var btn=$("startMic"); btn.disabled=true; $("msg").textContent="";
+    var tpl, names=chordsInPlay(), r=null;
+    templates(names).then(function(t){
+      tpl=t;
+      return MP.listen.start(function(vec){ if(r) r.handle(vec); });
+    }).then(function(h){ r=begin(h.mic,tpl); r.listener=h; })
+      .catch(function(e){ $("msg").textContent=e.message.replace("手動計數","「只跟著彈」"); })
+      .then(function(){ btn.disabled=false; });
+  };
+  $("stop").onclick=function(){ finish(false); };
+  document.addEventListener("visibilitychange",function(){ if(document.hidden) finish(false); });
+  $("help").onclick=function(){ MP.tour([
+    ["song","選內建和弦進行，或你在「我的曲目」輸入的歌。"],
+    ["speed","新歌先用 60%，順了再加快。"],
+    ["start","先數一小節。節拍不會等你，漏了就跟上下一個。"]
+  ]); };
+})();
+</script>
+</body>
+</html>
