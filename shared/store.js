@@ -28,7 +28,8 @@
     fingering: "fingering-notes-v1",
     songs:     "songs-local-v1",
     log:       "practice-log-v1",     // 日期 → 模組 → 秒數
-    best:      "practice-best-v1"     // 練習 → 彈得乾淨的最高速度
+    best:      "practice-best-v1",    // 練習 → 彈得乾淨的最高速度
+    learning:  "learning-v1"          // 閃卡與換和弦（shared/drill.js）
   };
 
   /* file:// 底下所有本機 HTML 共用同一個 origin，加前綴避免跟別的工具撞名 */
@@ -133,7 +134,7 @@
     var stages = opts.stages || {};
 
     return Promise.all([get(KEYS.progress), get(KEYS.fingering), get(KEYS.songs),
-                        get(KEYS.log), get(KEYS.best)])
+                        get(KEYS.log), get(KEYS.best), get(KEYS.learning)])
       .then(function(res){
         var progress = res[0], notes = res[1] || {}, songs = res[2] || [];
         var log = res[3] || {}, best = res[4] || {};
@@ -227,6 +228,21 @@
           });
         }
         out.push("");
+
+        /* ---- 閃卡與換和弦 ---- */
+        var learn = res[5] || {};
+        ["guitar","piano"].forEach(function(i){
+          var side = learn[i]; if(!side) return;
+          out.push("## 閃卡與換和弦 · " + INST_LABEL[i]);
+          out.push("");
+          Object.keys(side.cards || {}).forEach(function(c){
+            out.push("- 閃卡 " + c + "：第 " + side.cards[c].box + " 盒，下次 " + side.cards[c].dueAt);
+          });
+          (side.switchScores || []).forEach(function(x){
+            out.push("- " + x.date + "　" + x.pair + "　" + x.count + " 次（" + (x.mode === "mic" ? "麥克風" : "手動") + "）");
+          });
+          out.push("");
+        });
 
         /* ---- 自建曲庫 ---- */
         out.push("## 我的曲目");

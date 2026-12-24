@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一分鐘換和弦</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FDFDFB">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/lesson.css">
+<link rel="stylesheet" href="shared/chart.css">
+<style>
+  .big{ font-family:"Archivo",system-ui,sans-serif; font-weight:800; text-align:center; line-height:1.1; font-size:clamp(120px,38vw,200px); }
+  .pair{ display:flex; justify-content:space-around; align-items:center; font-family:"Archivo",system-ui,sans-serif; font-weight:800; line-height:1.2; }
+  .pair span{ font-size:56px; padding:0 14px; color:var(--dim); }
+  .pair span.now{ font-size:clamp(96px,30vw,150px); color:var(--fg); background:var(--mark); }
+  .count{ text-align:center; font-size:56px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .note{ font-size:16px; color:var(--dim); }
+  .wide{ width:100%; margin-top:10px; }
+  .tall{ min-height:120px; font-size:28px !important; }
+  .row{ margin-top:10px; }
+  select{ padding:8px 12px; background:var(--surface); color:var(--fg); font-family:inherit; border-radius:var(--radius); border-style:solid; }
+  svg{ width:100%; height:120px; margin-top:10px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="mp-back" href="index.html">← 全部模組</a>
+  <header><h1>一分鐘換和弦</h1><button id="help" type="button">？ 教學</button></header>
+  <div class="row" id="inst" data-tour="inst">
+    <button type="button" data-v="guitar">木吉他</button>
+    <button type="button" data-v="piano">鋼琴</button>
+  </div>
+  <div id="setup">
+    <div class="row" data-tour="pair"><label for="pair">換哪一對</label><select id="pair"></select></div>
+    <p id="tip"></p>
+    <p class="note" id="history"></p>
+    <svg id="chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="最近的次數"></svg>
+    <div data-tour="start">
+      <button class="wide main tall" id="start" type="button">開始（手動計數）</button>
+      <button class="wide" id="startMic" type="button">開始（麥克風計數）</button>
+    </div>
+  </div>
+  <div id="run" hidden>
+    <p class="count" id="time" aria-live="polite"></p>
+    <div class="pair"><span id="a"></span><span id="b"></span></div>
+    <p class="count" id="count">0</p>
+    <button class="wide main tall" id="tap" type="button">換好了，計一次</button>
+    <button class="wide" id="peek" type="button">按住看按法</button>
+    <div id="how" hidden></div>
+    <button class="wide" id="stop" type="button">放棄這一次</button>
+  </div>
+  <p id="msg" aria-live="polite"></p>
+  <details data-tour="backfill"><summary>補登紙筆紀錄、備份</summary>
+    <div class="row"><input id="bdate" type="date" aria-label="日期"><input id="bcount" type="number" min="0" max="300" placeholder="次數" aria-label="次數">
+      <button id="badd" type="button">補登到上面選的這一對</button></div>
+    <div class="row"><button id="exp" type="button">匯出 JSON</button><label for="imp">匯入 JSON</label><input id="imp" type="file" accept="application/json"></div>
+  </details>
+</div>
+<script src="shared/chords.js"></script>
+<script src="shared/store.js"></script>
+<script src="shared/pitch.js"></script>
+<script src="shared/timing.js"></script>
+<script src="shared/chroma.js"></script>
+<script src="shared/log.js"></script>
+<script src="shared/drill.js"></script>
+<script src="shared/listen.js"></script>
+<script src="shared/drill-page.js"></script>
+<script src="shared/tour.js"></script>
+<script src="shared/sw-register.js"></script>
+<script>
+(function(){
+  "use strict";
+  var P=MP.drillPage, $=P.$, el=P.el, D=MP.drill;
+  var data, pair=[], at=0, count=0, mode="manual", mic=null, timer=null, endAt=0, live=false;
+  function inst(){ return data.lastInstrument; }
+  function side(){ return data[inst()]; }
+
+  /* 換法提示：照實際指型算哪根手指不動、哪根移最少 */
+  function tip(a, b){
+    if(inst()==="piano"){
+      var x=MP.listen.notes("piano",a), y=MP.listen.notes("piano",b);
+      var keep=x.filter(function(m){ return y.indexOf(m)>=0; }).map(MP.pitch.nameOf);
+      return keep.length?"不用動的音："+keep.join("、"):"三個音都要動，整隻手一起移。";
+    }
+    var A=MP.chords.fingerPositions(MP.chords.GUITAR_SHAPES[a]), B=MP.chords.fingerPositions(MP.chords.GUITAR_SHAPES[b]);
+    var names=["","食指","中指","無名指","小指"], near=null;
+    Object.keys(A).forEach(function(f){
+      if(!B[f]) return;
+      var d=Math.abs(A[f].s-B[f].s)+Math.abs(A[f].f-B[f].f);
+      if(!near||d<near.d) near={ f:f, d:d };
+    });
+    if(!near) return "沒有同一根手指可以帶路，整隻手重新擺。";
+    var from=A[near.f], to=B[near.f];
+    if(!near.d) return names[near.f]+"不用動。";
+    return "移動最少的是"+names[near.f]+"：第 "+(6-from.s)+" 弦第 "+from.f+" 格 → 第 "+(6-to.s)+" 弦第 "+to.f+" 格。先放它。";
+  }
+
+  function chart(list){
+    var svg=$("chart"), ns="http://www.w3.org/2000/svg"; svg.textContent="";
+    var last=list.slice(-12), top=Math.max(30, D.best(last));
+    svg.hidden=!last.length; svg.style.display=last.length?"":"none";
+    var line=document.createElementNS(ns,"polyline");
+    line.setAttribute("points", last.map(function(x,i){
+      return (last.length===1?150:6+i*288/(last.length-1))+","+(94-x.count/top*88);
+    }).join(" ")+(last.length===1?" 156,"+(94-last[0].count/top*88):""));
+    line.setAttribute("fill","none"); line.setAttribute("stroke","var(--fg)"); line.setAttribute("stroke-width","3");
+    line.setAttribute("vector-effect","non-scaling-stroke");
+    svg.appendChild(line);
+  }
+  function paintSetup(){
+    pair=$("pair").value.split("-");
+    $("tip").textContent=tip(pair[0],pair[1]);
+    var rows=["manual","mic"].map(function(m){
+      var l=D.scoresFor(side().switchScores,$("pair").value,m);
+      return l.length?(m==="mic"?"麥克風":"手動")+"最佳 "+D.best(l)+" 次":"";
+    }).filter(Boolean);
+    $("history").textContent=rows.join("　")||"這一對還沒有紀錄。過關目標是一分鐘 30 次。";
+    var man=D.scoresFor(side().switchScores,$("pair").value,"manual"), mc=D.scoresFor(side().switchScores,$("pair").value,"mic");
+    chart(mc.length?mc:man);
+  }
+  function paintPairs(){
+    $("pair").textContent="";
+    D.PAIRS[inst()].forEach(function(p){ var o=el("option",p.replace("-"," ↔ ")); o.value=p; $("pair").appendChild(o); });
+    paintSetup();
+  }
+  function paintRun(){
+    $("a").textContent=pair[0]; $("b").textContent=pair[1];
+    $("a").className=at===0?"now":""; $("b").className=at===1?"now":"";
+    $("count").textContent=count;
+  }
+  function hit(){ if(!live) return; count++; at=1-at; $("how").hidden=true; paintRun(); }
+
+  /* 計時中不能切樂器或補登，免得記到別的地方 */
+  function lock(on){ $("inst").hidden=on; document.querySelector("details").hidden=on; }
+  function finish(keep){
+    clearInterval(timer); timer=null; live=false;
+    if(mic){ mic.stop(); mic=null; }
+    if(MP.log) MP.log.end();
+    $("run").hidden=true; $("setup").hidden=false; lock(false);
+    if(keep){
+      var key=$("pair").value, prev=D.best(D.scoresFor(side().switchScores,key,mode));
+      side().switchScores.push({ pair:key, count:count, date:MP.store.today(), mode:mode });
+      $("msg").textContent="這次 "+count+" 次。"+(count>prev?"是目前最好的一次。":"目前最佳 "+prev+" 次。");
+      D.save(data).catch(function(){ $("msg").textContent+="（存不進瀏覽器）"; });
+    } else $("msg").textContent="這一次沒有記。";
+    paintSetup();
+  }
+  function run(){
+    at=0; count=0; live=false;
+    $("setup").hidden=true; $("run").hidden=false; lock(true); $("how").hidden=true; $("msg").textContent="";
+    $("tap").hidden=mode==="mic";
+    paintRun();
+    var go=Date.now()+3000; endAt=go+60000;
+    timer=setInterval(function(){
+      var now=Date.now();
+      if(now<go){ $("time").textContent="準備 "+Math.ceil((go-now)/1000); return; }
+      if(!live){ live=true; if(MP.log) MP.log.begin("switch"); }
+      if(now>=endAt) return finish(true);
+      $("time").textContent=Math.ceil((endAt-now)/1000)+" 秒";
+    },100);
+  }
+  $("start").onclick=function(){ mode="manual"; run(); };
+  $("startMic").onclick=function(){
+    var b=$("startMic"); b.disabled=true; $("msg").textContent="";
+    MP.listen.templates(inst()).then(function(t){
+      return MP.listen.start(function(vec){
+        if(!live) return;
+        /* 只在兩個和弦之間比：比較像目標才算 */
+        var two={}; two[pair[0]]=t[pair[0]]; two[pair[1]]=t[pair[1]];
+        if(MP.chroma.judge(vec, two, pair[at]).accept) hit();
+      });
+    }).then(function(h){ mic=h; mode="mic"; run(); })
+      .catch(function(e){ $("msg").textContent=e.message; })
+      .then(function(){ b.disabled=false; });
+  };
+  $("tap").onclick=hit;
+  $("stop").onclick=function(){ finish(false); };
+  function peek(on){ if(on) P.howTo($("how"), inst(), pair[at]); $("how").hidden=!on; }
+  ["pointerup","pointerleave","pointercancel","keyup"].forEach(function(n){ $("peek").addEventListener(n,function(){ peek(false); }); });
+  $("peek").addEventListener("pointerdown",function(){ peek(true); });
+  $("peek").addEventListener("keydown",function(e){ if(e.key===" "||e.key==="Enter") peek(true); });
+  $("peek").addEventListener("contextmenu",function(e){ e.preventDefault(); });
+  document.addEventListener("visibilitychange",function(){ if(document.hidden&&timer) finish(false); });
+
+  $("pair").onchange=paintSetup;
+  $("badd").onclick=function(){
+    var x={ pair:$("pair").value, count:Math.floor(+$("bcount").value), date:$("bdate").value, mode:"manual" };
+    if($("bcount").value===""||!D.validScore(x)){ $("msg").textContent="日期和次數（0 到 300）都要填。"; return; }
+    side().switchScores.push(x);
+    D.save(data).then(function(){ $("msg").textContent="已補登。"; $("bcount").value=""; paintSetup(); });
+  };
+  $("exp").onclick=function(){ MP.store.download("learning-"+MP.store.today()+".json", JSON.stringify(data,null,1)); };
+  $("imp").onchange=function(){
+    var f=this.files[0]; if(!f) return;
+    f.text().then(function(t){
+      var v=JSON.parse(t);
+      if(!v||v.version!==1||!v.guitar||!v.piano) throw 0;
+      if(!confirm("匯入會覆蓋目前的閃卡與換和弦紀錄，確定嗎？")) return;
+      var clean=D.clean(v);
+      data.guitar=clean.guitar; data.piano=clean.piano;
+      return D.save(data).then(function(){ paintSetup(); $("msg").textContent="匯入完成。"; });
+    }).catch(function(){ $("msg").textContent="這個檔案不是這裡匯出的紀錄。"; });
+    this.value="";
+  };
+  $("help").onclick=function(){ MP.tour([
+    ["inst","選吉他或鋼琴。"],
+    ["pair","挑一對和弦，下面的提示告訴你先放哪根手指。"],
+    ["start","倒數 3 秒後算 60 秒。手動：換好按一下。麥克風：刷到對的和弦自動算。"],
+    ["backfill","紙筆記過的次數可以補登；也可以備份和還原。"]
+  ]); };
+  D.load().then(function(v){ data=v; P.instrument(data, paintPairs); $("bdate").value=MP.store.today(); paintPairs(); });
+})();
+</script>
+</body>
+</html>
